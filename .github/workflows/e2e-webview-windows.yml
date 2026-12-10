@@ -29,6 +29,23 @@ jobs:
         with:
           arch: x64
 
+      # Visual Studio 18's MSVC STL requires Clang 22 or newer.
+      - name: Install LLVM 22
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0
+        with:
+          version: "22.1.8"
+          force-url: https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe
+          directory: ${{ runner.temp }}\\llvm
+
+      - name: Verify the Windows Clang version
+        shell: pwsh
+        run: |
+          $versionText = clang-cl --version
+          if ($LASTEXITCODE -ne 0 -or ($versionText -join "`n") -notlike '*clang version 22.*') {
+            throw "Expected Clang 22.x, but found: $versionText"
+          }
+          $versionText
+
       - name: Ensure the WebView2 Runtime is installed
         shell: pwsh
         run: |
