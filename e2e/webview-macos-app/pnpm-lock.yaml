@@ -96,6 +96,8 @@ packages:
       '@geastack/compiler': '>=1.0.22'
       '@geastack/windows': ^0.1.2
     peerDependenciesMeta:
+      '@geastack/compiler':
+        optional: true
       '@geastack/windows':
         optional: true
 
