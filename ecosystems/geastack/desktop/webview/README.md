@@ -27,6 +27,12 @@ macOS is rejected. The public C++ header retains a second compile-time guard
 as defense in depth. Do not add the package to cross-platform code that is
 compiled for unsupported targets.
 
+The plugin also selects its native header include path from that same target:
+Windows uses the include directory supplied by `gea-native.json`, while macOS
+uses a package-header path relative to the app root. This mapping is independent
+of `process.platform`, so a cross-build uses the destination platform's include
+layout rather than the build machine's layout.
+
 ```ts
 import { mainWindowHandle } from '@geastack/windows/Controls'
 import { GeaWebView } from '@geastack-community/webview'
