@@ -145,8 +145,8 @@ void GeaWebView_navigate(GeaWebView self, std::string url) {
   runOnMain([&] {
     WKWebView *view = lookup(self);
     NSURL *target = makeURL(url);
-    NSLog(@"[GeaWebView] navigate handle=%.0f viewValid=%d targetValid=%d url=%s",
-          self.handle, view != nil, target != nil, url.c_str());
+    NSLog(@"[GeaWebView] navigate handle=%.0f viewValid=%d targetValid=%d scheme=%s",
+          self.handle, view != nil, target != nil, target.scheme.UTF8String ?: "(null)");
     if (view && target) {
       WKNavigation *navigation = nil;
       // WKWebView does not consistently render a raw data: request across
