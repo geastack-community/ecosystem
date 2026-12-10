@@ -7,6 +7,13 @@
 // @geastack/apple, so a generated program can store, pass and box it like any
 // other value. Plain C++ only: generated modules include this header.
 
+// This API is intentionally available only to the desktop Windows and macOS
+// targets. Fail during compilation on every other target instead of allowing
+// declarations to resolve and failing later with missing native symbols.
+#if !defined(_WIN32) && !defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
+#error "@geastack-community/webview supports only Windows and macOS targets"
+#endif
+
 #include <string>
 
 #ifdef _WIN32
