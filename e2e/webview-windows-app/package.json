@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "check": "tsc --noEmit" },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
   "dependencies": {
     "@geajs/core": "^1.5.1",
     "@geastack/cli": "^0.1.108",
@@ -12,15 +14,26 @@
     "@geastack/windows": "^0.1.7",
     "@geastack-community/webview": "file:../../ecosystems/geastack/desktop/webview"
   },
-  "devDependencies": { "typescript": "latest" },
+  "devDependencies": {
+    "typescript": "latest"
+  },
   "gea": {
     "id": "webview-e2e",
     "name": "WebView E2E",
     "entry": "src/index.tsx",
     "targets": {
-      "web": false, "esp32": false, "rp2350": false, "geaos": false,
-      "macos": false, "ios": false, "android": false, "windows": true
-    }
+      "web": false,
+      "esp32": false,
+      "rp2350": false,
+      "geaos": false,
+      "macos": false,
+      "ios": false,
+      "android": false,
+      "windows": true
+    },
+    "compilerPlugins": [
+      "node_modules/@geastack-community/webview/geatsc-plugin.mjs"
+    ]
   },
   "license": "Apache-2.0"
 }
