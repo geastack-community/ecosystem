@@ -38,5 +38,26 @@
       "node_modules/@geastack-community/webview/geatsc-plugin.mjs"
     ]
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "pnpm": {
+    "overrides": {
+      "@geastack/apple": "0.2.18",
+      "@geastack/chips": "0.1.7",
+      "@geastack/cli": "0.1.108",
+      "@geastack/compiler": "1.0.47",
+      "@geastack/core": "0.1.49",
+      "@geastack/debugger": "0.1.1",
+      "@geastack/elements": "0.1.6",
+      "@geastack/engine": "0.1.20",
+      "@geastack/geaos": "0.1.3",
+      "@geastack/geatsc-plugin-apple-native": "0.1.4",
+      "@geastack/geatsc-plugin-gea": "0.1.26",
+      "@geastack/geatsc-plugin-windows-native": "0.1.4",
+      "@geastack/host": "0.1.22",
+      "@geastack/node-compat": "1.0.21",
+      "@geastack/simulator": "0.1.15",
+      "@geastack/targets": "0.1.108",
+      "@geastack/windows": "0.1.7"
+    }
+  }
 }
