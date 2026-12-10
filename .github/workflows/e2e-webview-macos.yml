@@ -30,6 +30,10 @@ jobs:
         working-directory: e2e/webview-macos-app
         run: pnpm install --no-frozen-lockfile
 
+      - name: Emit regenerated lockfile for repository synchronization
+        working-directory: e2e/webview-macos-app
+        run: node -e "console.log('PNPM_LOCKFILE_BASE64=' + require('node:fs').readFileSync('pnpm-lock.yaml').toString('base64'))"
+
       - name: Upload regenerated lockfile for review
         uses: actions/upload-artifact@v4
         with:
