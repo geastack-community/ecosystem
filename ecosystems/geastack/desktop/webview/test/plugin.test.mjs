@@ -76,6 +76,7 @@ test('gea-native.json names files the package ships or fetches', () => {
 
 test('the package advertises its compiler plugin for automatic discovery', () => {
   assert.equal(packageJson.geatsc?.plugin, './geatsc-plugin.mjs')
+  assert.ok(packageJson.files.includes('target.mjs'))
   assert.equal(packageJson.exports['./plugin']?.import, './geatsc-plugin.mjs')
   assert.equal(packageJson.peerDependenciesMeta?.['@geastack/compiler']?.optional, true)
   assert.match(pluginSource, /instantiate:\s*\(options\)\s*=>/)
