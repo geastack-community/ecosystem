@@ -29,6 +29,7 @@
     "runtime",
     "native",
     "third_party",
+    "target.mjs",
     "geatsc-plugin.mjs",
     "plugin-tables.mjs",
     "gea-native.json"
