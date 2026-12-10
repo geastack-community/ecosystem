@@ -112,7 +112,7 @@ jobs:
 
       - name: Build the test app
         working-directory: e2e/webview-windows-app
-        run: npx gea build --target windows
+        run: pnpm exec gea build --target windows
 
       - name: Run and verify
         working-directory: e2e/webview-windows-app
