@@ -12,17 +12,19 @@ export const nativeTypes = new Map([['GeaWebView', carrier]])
 
 // Windows adds native/include to the include path through gea-native.json. The
 // macOS build exposes the app root, so express the package header relative to
-// that root. The plugin copies the header into the generated output directory;
-// never embed the build machine's absolute node_modules path in generated C++.
-export const includedHeader =
-  process.platform === 'darwin'
-    ? path.relative(
-        process.cwd(),
-        fileURLToPath(new URL('./native/include/geastack/webview/webview.h', import.meta.url)),
-      ).split(path.sep).join('/')
-    : webviewHeader
-
-export const nativeIncludes = new Map([[carrier, includedHeader]])
+// that root. Select this layout from the configured target, never the build host:
+// cross-compilation must produce the same include path as a native build.
+export function nativeIncludesForTarget(target) {
+  if (target === 'windows') return new Map([[carrier, webviewHeader]])
+  if (target === 'macos') {
+    const includedHeader = path.relative(
+      process.cwd(),
+      fileURLToPath(new URL('./native/include/geastack/webview/webview.h', import.meta.url)),
+    ).split(path.sep).join('/')
+    return new Map([[carrier, includedHeader]])
+  }
+  throw new Error(`Unsupported WebView target for native includes: ${target || 'missing'}`)
+}
 
 // `new GeaWebView(parent)`: the thunk returns the handle-table entry as a double.
 export const hostConstructors = new Map([
