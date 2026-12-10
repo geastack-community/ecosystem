@@ -19,7 +19,10 @@
       "import": "./geatsc-plugin.mjs"
     },
     "./gea-native.json": "./gea-native.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./plugin": {
+      "import": "./geatsc-plugin.mjs"
+    }
   },
   "files": [
     "types",
