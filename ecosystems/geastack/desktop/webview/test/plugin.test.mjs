@@ -78,6 +78,8 @@ test('the package advertises its compiler plugin for automatic discovery', () =>
   assert.equal(packageJson.geatsc?.plugin, './geatsc-plugin.mjs')
   assert.equal(packageJson.exports['./plugin']?.import, './geatsc-plugin.mjs')
   assert.equal(packageJson.peerDependenciesMeta?.['@geastack/compiler']?.optional, true)
+  assert.match(pluginSource, /instantiate:\s*\(options\)\s*=>/)
+  assert.match(pluginSource, /assertSupportedTarget\(options\)/)
   assert.match(pluginSource, /generatedSupportIncludes:\s*\[relativeHeader\]/)
   assert.match(pluginSource, /writeArtifacts:\s*\(outDir\)\s*=>\s*cpSync\(headers, outDir/)
 })
