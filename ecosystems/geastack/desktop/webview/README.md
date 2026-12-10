@@ -15,8 +15,11 @@ view.navigate('https://example.com')
 view.destroy()
 ```
 
-The plugin is discovered from this package's `geatsc.plugin` package metadata;
-apps do not need to set `GEA_EXTRA_GEATSC_PLUGINS` or import the plugin manually.
+The package advertises its plugin through `geatsc.plugin` metadata. The E2E
+apps currently declare the same entry through `gea.compilerPlugins` because the
+compiler's dependency discovery does not yet collect this declaration-only
+community package automatically. This uses the template's supported explicit
+app-level loading mechanism and avoids the environment-variable override.
 
 `parentHandle` is platform-specific: Windows expects the HWND of the hosting
 window (`mainWindowHandle()` or a `WinView`'s `handle`); macOS currently
