@@ -51,6 +51,12 @@ test('the public native header rejects targets without a backend', () => {
   assert.match(header, /#error ["']@geastack-community\/webview supports only Windows and macOS targets["']/)
 })
 
+test('macOS navigation diagnostics never log the caller-provided URL', () => {
+  const logs = [...sources['native/macos/webview.mm'].matchAll(/NSLog\(([\s\S]*?)\);/g)]
+  assert.ok(logs.length > 0)
+  for (const [, statement] of logs) assert.doesNotMatch(statement, /url\.c_str\(\)/)
+})
+
 test('gea-native.json names files the package ships or fetches', () => {
   const manifest = JSON.parse(readFileSync(new URL('gea-native.json', root), 'utf8'))
   assert.deepEqual(manifest.windows.sources, ['native/win32/webview.cpp'])
