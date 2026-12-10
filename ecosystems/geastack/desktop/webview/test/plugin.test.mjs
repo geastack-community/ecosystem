@@ -46,6 +46,11 @@ test('the claim tables agree with each other', () => {
   assert.ok(declarationModules.has('@geastack-community/webview'))
 })
 
+test('the public native header rejects targets without a backend', () => {
+  assert.match(header, /#if !defined\(_WIN32\) && !defined\(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__\)/)
+  assert.match(header, /#error ["']@geastack-community\/webview supports only Windows and macOS targets["']/)
+})
+
 test('gea-native.json names files the package ships or fetches', () => {
   const manifest = JSON.parse(readFileSync(new URL('gea-native.json', root), 'utf8'))
   assert.deepEqual(manifest.windows.sources, ['native/win32/webview.cpp'])
