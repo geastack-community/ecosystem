@@ -19,6 +19,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: Select the Visual Studio LLVM toolchain
+        shell: pwsh
+        run: |
+          $clang = Join-Path $env:VSINSTALLDIR 'VC\Tools\Llvm\x64\bin\clang-cl.exe'
+          if (-not (Test-Path $clang)) {
+            throw "Expected Visual Studio clang-cl was not found: $clang"
+          }
+          & $clang --version
+          "GEA_WINDOWS_CLANG_CL=$clang" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Test plugin tables
         run: node --test test/plugin.test.mjs
 
