@@ -49,6 +49,8 @@ jobs:
 
       - name: Build the test app
         working-directory: e2e/webview-macos-app
+        env:
+          GEA_BUILD_CONFIG_JSON: ${{ github.workspace }}/e2e/webview-macos-app/.gea/build/macos/gea-build-config.json
         run: pnpm exec gea build --target macos
 
       - name: Grant execute permission
