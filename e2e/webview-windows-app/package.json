@@ -7,11 +7,11 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@geajs/core": "^1.5.1",
-    "@geastack/cli": "^0.1.108",
-    "@geastack/compiler": "^1.0.47",
-    "@geastack/core": "^0.1.49",
-    "@geastack/windows": "^0.1.7",
+    "@geajs/core": "1.5.1",
+    "@geastack/cli": "0.1.108",
+    "@geastack/compiler": "1.0.47",
+    "@geastack/core": "0.1.49",
+    "@geastack/windows": "0.1.7",
     "@geastack-community/webview": "file:../../ecosystems/geastack/desktop/webview"
   },
   "devDependencies": {
