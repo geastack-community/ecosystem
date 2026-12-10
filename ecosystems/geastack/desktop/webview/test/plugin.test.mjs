@@ -119,6 +119,12 @@ test('the package advertises its compiler plugin for automatic discovery', () =>
 })
 
 test('generated native includes never contain an absolute build-machine path', () => {
-  assert.equal(path.isAbsolute(nativeIncludes.get(carrier)), false)
-  assert.ok(nativeIncludes.get(carrier).endsWith(webviewHeader))
+  const includes = [
+    ...nativeIncludesForTarget('windows').values(),
+    ...nativeIncludesForTarget('macos').values(),
+  ]
+  for (const include of includes) {
+    assert.equal(path.isAbsolute(include), false)
+    assert.ok(include.endsWith(webviewHeader))
+  }
 })
