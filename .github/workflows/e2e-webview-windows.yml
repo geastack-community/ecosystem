@@ -66,30 +66,7 @@ jobs:
       # @geastack/compiler from the app's node_modules.
       - name: Install the test app
         working-directory: e2e/webview-windows-app
-        run: pnpm install --no-frozen-lockfile
-
-      - name: Emit regenerated lockfile for repository synchronization
-        working-directory: e2e/webview-windows-app
-        run: node -e "console.log('PNPM_LOCKFILE_BASE64=' + require('node:fs').readFileSync('pnpm-lock.yaml').toString('base64'))"
-
-      - name: Upload regenerated lockfile for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: webview-windows-lockfile
-          path: e2e/webview-windows-app/pnpm-lock.yaml
-
-      - name: Show the install layout
-        working-directory: e2e/webview-windows-app
-        shell: pwsh
-        run: |
-          pnpm --version
-          if (Test-Path node_modules/.pnpm) { 'isolated layout (.pnpm exists)' } else { 'flat layout' }
-          Get-ChildItem node_modules/@geastack | Select-Object -ExpandProperty Name
-
-      - name: Record the resolved @geastack versions
-        working-directory: e2e/webview-windows-app
-        continue-on-error: true
-        run: pnpm ls --depth 1 @geastack/core @geastack/engine @geastack/host @geastack/compiler @geastack/cli @geastack/windows @geastack/apple
+        run: pnpm install --frozen-lockfile
 
       - name: Check the installed package carries its native files
         working-directory: e2e/webview-windows-app
