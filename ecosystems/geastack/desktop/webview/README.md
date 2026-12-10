@@ -1,8 +1,25 @@
 # @geastack-community/webview
 
-A web view for GeaStack apps, lowered by a geatsc compiler plugin. Status:
-**alpha.** Windows (WebView2) is verified in CI; macOS (WKWebView) is being
-verified; Linux is not supported.
+A web view for GeaStack desktop apps, lowered by a geatsc compiler plugin. Status:
+**alpha.** Windows (WebView2) and macOS (WKWebView) are verified by their CI
+end-to-end workflows.
+
+## Supported targets
+
+| GeaStack target | Status | Backend |
+| --- | --- | --- |
+| Windows desktop | Supported | WebView2 |
+| macOS desktop | Supported | WKWebView |
+| Linux desktop | Unsupported | — |
+| Web | Unsupported | — |
+| iOS / Android | Unsupported | — |
+| ESP32 / RP2350 | Unsupported | — |
+
+The native public header contains a compile-time target guard. If this package's
+native API is resolved while building for a target other than Windows or macOS
+desktop, compilation stops with an explicit unsupported-target error rather
+than proceeding to a later missing-symbol/link failure. Do not add the package
+to cross-platform code that is compiled for unsupported targets.
 
 ```ts
 import { mainWindowHandle } from '@geastack/windows/Controls'
