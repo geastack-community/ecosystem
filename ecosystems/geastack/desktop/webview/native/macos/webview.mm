@@ -120,6 +120,10 @@ double GeaWebView_create(double parentHandle) {
 
     WKWebViewConfiguration *configuration = [[configurationClass alloc] init];
     WKWebView *view = [[viewClass alloc] initWithFrame:parent.bounds configuration:configuration];
+    // Gea's host view is layer-backed; keep the native WebView above its
+    // drawing surface and any subsequently-added host subviews.
+    view.wantsLayer = YES;
+    view.layer.zPosition = 1000.0;
     NSLog(@"[GeaWebView] create parentBounds=%.0fx%.0f frame=%.0f,%.0f %.0fx%.0f hasWindow=%d",
           parent.bounds.size.width, parent.bounds.size.height, view.frame.origin.x,
           view.frame.origin.y, view.frame.size.width, view.frame.size.height, parent.window != nil);
@@ -144,9 +148,31 @@ void GeaWebView_navigate(GeaWebView self, std::string url) {
     NSLog(@"[GeaWebView] navigate handle=%.0f viewValid=%d targetValid=%d url=%s",
           self.handle, view != nil, target != nil, url.c_str());
     if (view && target) {
-      WKNavigation *navigation = [view loadRequest:[NSURLRequest requestWithURL:target]];
-      NSLog(@"[GeaWebView] navigationValid=%d loading=%d currentURL=%s",
-            navigation != nil, view.isLoading, view.URL.absoluteString.UTF8String ?: "(null)");
+      WKNavigation *navigation = nil;
+      // WKWebView does not consistently render a raw data: request across
+      // macOS versions. Decode HTML data URLs explicitly, while leaving normal
+      // navigation URLs on the standard request path.
+      if ([target.scheme.lowercaseString isEqualToString:@"data"]) {
+        NSString *raw = [NSString stringWithUTF8String:url.c_str()];
+        NSRange comma = [raw rangeOfString:@","];
+        if (comma.location != NSNotFound) {
+          NSString *metadata = [[raw substringToIndex:comma.location] lowercaseString];
+          NSString *payload = [raw substringFromIndex:comma.location + 1];
+          NSString *html = payload;
+          if ([metadata containsString:@";base64"]) {
+            NSData *decoded = [[NSData alloc] initWithBase64EncodedString:payload options:0];
+            if (decoded) html = [[NSString alloc] initWithData:decoded encoding:NSUTF8StringEncoding];
+          } else {
+            html = [payload stringByRemovingPercentEncoding] ?: payload;
+          }
+          if (html) navigation = [view loadHTMLString:html baseURL:nil];
+        }
+      } else {
+        navigation = [view loadRequest:[NSURLRequest requestWithURL:target]];
+      }
+      NSLog(@"[GeaWebView] navigationValid=%d loading=%d scheme=%s frame=%s",
+            navigation != nil, view.isLoading, target.scheme.UTF8String ?: "(null)",
+            NSStringFromRect(view.frame).UTF8String ?: "(null)");
     }
   });
 }
@@ -158,7 +184,13 @@ void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, doub
     if (!view || !parent) return;
     view.autoresizingMask = NSViewNotSizable;
     view.frame = toCocoaRect(parent, x, y, width, height);
+    view.wantsLayer = YES;
+    view.layer.zPosition = 1000.0;
     [parent addSubview:view positioned:NSWindowAbove relativeTo:nil];
+    NSLog(@"[GeaWebView] setFrame frame=%s bounds=%s scale=%.2f parentFlipped=%d",
+          NSStringFromRect(view.frame).UTF8String ?: "(null)",
+          NSStringFromRect(parent.bounds).UTF8String ?: "(null)",
+          parent.window.backingScaleFactor, parent.isFlipped);
   });
 }
 
