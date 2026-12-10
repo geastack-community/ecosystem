@@ -15,11 +15,14 @@ end-to-end workflows.
 | iOS / Android | Unsupported | — |
 | ESP32 / RP2350 | Unsupported | — |
 
-The native public header contains a compile-time target guard. If this package's
-native API is resolved while building for a target other than Windows or macOS
-desktop, compilation stops with an explicit unsupported-target error rather
-than proceeding to a later missing-symbol/link failure. Do not add the package
-to cross-platform code that is compiled for unsupported targets.
+The compiler plugin checks the selected build target during plugin
+instantiation, before exposing the package's native declarations and
+capabilities. Only `gea.target=windows` and `gea.target=macos` are accepted;
+unsupported targets and a missing target are rejected. This is intentionally
+based on the configured build target, not the machine running the build, so an
+iOS cross-build from macOS is rejected. The public C++ header retains a second
+compile-time guard as defense in depth. Do not add the package to
+cross-platform code that is compiled for unsupported targets.
 
 ```ts
 import { mainWindowHandle } from '@geastack/windows/Controls'
