@@ -49,7 +49,13 @@ jobs:
       # @geastack/compiler from the app's node_modules.
       - name: Install the test app
         working-directory: e2e/webview-windows-app
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Upload regenerated lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: webview-windows-lockfile
+          path: e2e/webview-windows-app/pnpm-lock.yaml
 
       - name: Show the install layout
         working-directory: e2e/webview-windows-app
