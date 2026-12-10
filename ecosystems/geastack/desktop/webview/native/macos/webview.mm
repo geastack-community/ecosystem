@@ -7,6 +7,7 @@
 
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
+#import <objc/runtime.h>
 
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
@@ -76,11 +77,20 @@ NSView *resolveParent(double parentHandle) {
   return content;
 }
 
-// Public coordinates have a top-left origin; AppKit's is bottom-left unless the
-// parent is flipped.
+// The public API uses physical pixels with a top-left origin. AppKit view
+// geometry uses points, so convert through the hosting window's backing scale.
 NSRect toCocoaRect(NSView *parent, double x, double y, double width, double height) {
-  const CGFloat cocoaY = parent.isFlipped ? y : parent.bounds.size.height - y - height;
-  return NSMakeRect(x, cocoaY, width, height);
+  CGFloat scale = parent.window ? parent.window.backingScaleFactor : 1.0;
+  if (scale <= 0) scale = 1.0;
+
+  const CGFloat pointX = x / scale;
+  const CGFloat pointY = y / scale;
+  const CGFloat pointWidth = width / scale;
+  const CGFloat pointHeight = height / scale;
+  const CGFloat cocoaY = parent.isFlipped
+      ? pointY
+      : parent.bounds.size.height - pointY - pointHeight;
+  return NSMakeRect(pointX, cocoaY, pointWidth, pointHeight);
 }
 
 // NSURL refuses characters such as spaces, quotes and angle brackets (a data:
