@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { carrier, declarationModules, hostConstructors, hostMembers, nativeIncludes, nativeTypes, webviewHeader } from '../plugin-tables.mjs'
+import { carrier, declarationModules, hostConstructors, hostMembers, nativeIncludesForTarget, nativeTypes, webviewHeader } from '../plugin-tables.mjs'
 import { assertSupportedTarget } from '../target.mjs'
 
 const root = new URL('..', import.meta.url)
@@ -73,9 +73,19 @@ test('every rendered thunk is declared in the header and defined in every backen
   }
 })
 
+test('native include paths follow the configured target, not the build host', () => {
+  const windowsIncludes = nativeIncludesForTarget('windows')
+  const macosIncludes = nativeIncludesForTarget('macos')
+  assert.equal(windowsIncludes.get(carrier), webviewHeader)
+  assert.ok(macosIncludes.get(carrier).endsWith(webviewHeader))
+  assert.equal(path.isAbsolute(windowsIncludes.get(carrier)), false)
+  assert.equal(path.isAbsolute(macosIncludes.get(carrier)), false)
+  assert.throws(() => nativeIncludesForTarget('ios'), /Unsupported WebView target/)
+  assert.throws(() => nativeIncludesForTarget(''), /Unsupported WebView target/)
+})
+
 test('the claim tables agree with each other', () => {
   assert.equal(nativeTypes.get('GeaWebView'), carrier)
-  assert.ok(nativeIncludes.get(carrier).endsWith(webviewHeader))
   assert.ok(declarationModules.has('@geastack-community/webview'))
 })
 
@@ -102,7 +112,8 @@ test('the package advertises its compiler plugin for automatic discovery', () =>
   assert.equal(packageJson.exports['./plugin']?.import, './geatsc-plugin.mjs')
   assert.equal(packageJson.peerDependenciesMeta?.['@geastack/compiler']?.optional, true)
   assert.match(pluginSource, /instantiate:\s*\(options\)\s*=>/)
-  assert.match(pluginSource, /assertSupportedTarget\(options\)/)
+  assert.match(pluginSource, /const target = assertSupportedTarget\(options\)/)
+  assert.match(pluginSource, /nativeIncludes:\s*nativeIncludesForTarget\(target\)/)
   assert.match(pluginSource, /generatedSupportIncludes:\s*\[relativeHeader\]/)
   assert.match(pluginSource, /writeArtifacts:\s*\(outDir\)\s*=>\s*cpSync\(headers, outDir/)
 })
