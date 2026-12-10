@@ -8,27 +8,33 @@ import { cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { inertPluginInstance } from '@geastack/compiler/plugin'
 import { declarationModules, hostConstructors, hostMembers, nativeIncludes, nativeTypes } from './plugin-tables.mjs'
+import { assertSupportedTarget } from './target.mjs'
 
 const relativeHeader = 'geastack/webview/webview.h'
 const headers = fileURLToPath(new URL('./native/include/', import.meta.url))
 
 export const webviewPlugin = {
   name: 'geastack-community-webview',
-  instantiate: () => ({
-    ...inertPluginInstance,
-    // Keep generated includes relocatable: the compiler writes units first,
-    // then copies this package's public C++ headers into the same output tree.
-    writeArtifacts: (outDir) => cpSync(headers, outDir, { recursive: true }),
-    capabilities: {
-      ...inertPluginInstance.capabilities,
-      nativeTypes,
-      nativeIncludes,
-      hostMembers,
-      hostConstructors,
-      declarationModules,
-      generatedSupportIncludes: [relativeHeader],
-    },
-  }),
+  instantiate: (options) => {
+    // Reject unsupported or unknown targets before exposing native capabilities
+    // to registration/resolution and code generation.
+    assertSupportedTarget(options)
+    return {
+      ...inertPluginInstance,
+      // Keep generated includes relocatable: the compiler writes units first,
+      // then copies this package's public C++ headers into the same output tree.
+      writeArtifacts: (outDir) => cpSync(headers, outDir, { recursive: true }),
+      capabilities: {
+        ...inertPluginInstance.capabilities,
+        nativeTypes,
+        nativeIncludes,
+        hostMembers,
+        hostConstructors,
+        declarationModules,
+        generatedSupportIncludes: [relativeHeader],
+      },
+    }
+  },
 }
 
 export default webviewPlugin
