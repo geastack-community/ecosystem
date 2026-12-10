@@ -3,6 +3,7 @@ import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { carrier, declarationModules, hostConstructors, hostMembers, nativeIncludes, nativeTypes, webviewHeader } from '../plugin-tables.mjs'
+import { assertSupportedTarget } from '../target.mjs'
 
 const root = new URL('..', import.meta.url)
 const declaration = readFileSync(new URL('types/index.d.ts', root), 'utf8')
@@ -15,6 +16,16 @@ const sources = {
 }
 
 const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\(([^)]*)\): void$/gm)].map(([, name, parameters]) => [name, parameters.trim() === '' ? 0 : parameters.split(',').length])
+
+test('registration accepts only Windows and macOS desktop targets', () => {
+  assert.equal(assertSupportedTarget(new Map([['gea.target', 'windows']])), 'windows')
+  assert.equal(assertSupportedTarget(new Map([['gea.target', 'macos']])), 'macos')
+  for (const target of ['ios', 'android', 'linux', 'web', 'esp32', 'rp2350', undefined]) {
+    const options = new Map()
+    if (target !== undefined) options.set('gea.target', target)
+    assert.throws(() => assertSupportedTarget(options), /supports only Windows and macOS desktop/)
+  }
+})
 
 test('every declared method has a host member with the same arity', () => {
   assert.deepEqual(
