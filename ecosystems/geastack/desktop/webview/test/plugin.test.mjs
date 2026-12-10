@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
 import { carrier, declarationModules, hostConstructors, hostMembers, nativeIncludes, nativeTypes, webviewHeader } from '../plugin-tables.mjs'
 import { assertSupportedTarget } from '../target.mjs'
@@ -24,6 +26,27 @@ test('registration accepts only Windows and macOS desktop targets', () => {
     const options = new Map()
     if (target !== undefined) options.set('gea.target', target)
     assert.throws(() => assertSupportedTarget(options), /supports only Windows and macOS desktop/)
+  }
+})
+
+test('falls back to the CLI build config when Core does not forward gea.target yet', () => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'webview-target-'))
+  const configPath = path.join(directory, 'gea-build-config.json')
+  try {
+    writeFileSync(configPath, JSON.stringify({ platform: 'windows' }))
+    assert.equal(assertSupportedTarget(new Map(), { GEA_BUILD_CONFIG_JSON: configPath }), 'windows')
+    writeFileSync(configPath, JSON.stringify({ platform: 'ios' }))
+    assert.throws(
+      () => assertSupportedTarget(new Map(), { GEA_BUILD_CONFIG_JSON: configPath }),
+      /supports only Windows and macOS desktop/,
+    )
+    writeFileSync(configPath, JSON.stringify({ platform: 'macos' }))
+    assert.throws(
+      () => assertSupportedTarget(new Map([['gea.target', 'ios']]), { GEA_BUILD_CONFIG_JSON: configPath }),
+      /does not match configured build target/,
+    )
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
   }
 })
 
