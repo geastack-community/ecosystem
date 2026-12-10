@@ -9,20 +9,23 @@ importers:
   .:
     dependencies:
       '@geajs/core':
-        specifier: latest
+        specifier: 1.5.1
         version: 1.5.1
       '@geastack-community/webview':
         specifier: file:../../ecosystems/geastack/desktop/webview
-        version: file:../../ecosystems/geastack/desktop/webview(@geastack/compiler@1.0.29)
+        version: file:../../ecosystems/geastack/desktop/webview(@geastack/compiler@1.0.47)
       '@geastack/apple':
-        specifier: latest
-        version: 0.2.15(@types/node@22.20.5)
+        specifier: 0.2.18
+        version: 0.2.18(@types/node@22.20.5)
       '@geastack/cli':
-        specifier: latest
-        version: 0.1.102(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+        specifier: 0.1.108
+        version: 0.1.108(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/compiler':
+        specifier: 1.0.47
+        version: 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
       '@geastack/core':
-        specifier: latest
-        version: 0.1.40(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+        specifier: 0.1.49
+        version: 0.1.49(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
     devDependencies:
       typescript:
         specifier: latest
@@ -93,7 +96,7 @@ packages:
     resolution: {directory: ../../ecosystems/geastack/desktop/webview, type: directory}
     engines: {node: '>=20.19'}
     peerDependencies:
-      '@geastack/compiler': '>=1.0.22'
+      '@geastack/compiler': ^1.0.36
       '@geastack/windows': ^0.1.2
     peerDependenciesMeta:
       '@geastack/compiler':
@@ -101,21 +104,21 @@ packages:
       '@geastack/windows':
         optional: true
 
-  '@geastack/apple@0.2.15':
-    resolution: {integrity: sha512-G5zB4H9kA0VxkWeAkkfyzZOWEgBFunTGTX/kx5LayNz4YpEGr3GOiIgm/Tj2750U9PD6UAlejLCsrBcg5JnOKQ==}
+  '@geastack/apple@0.2.18':
+    resolution: {integrity: sha512-EXBlbghKkFjmqGOeJSM87Wrw9aJZen8Fvvtih9t8MZ/4UmUlBkI4Pjr8uDux8SIzaWJaYA+KTeP2tj70XMn6iw==}
     engines: {node: '>=20.19'}
 
-  '@geastack/chips@0.1.6':
-    resolution: {integrity: sha512-4Yexhk07dvM26fgQDLnZbZu2igaCabcT7y5VcHiHV0rCAVzrW6LXj2FmN6H22F35ZGo4JNSc87p4+ARlTZaVwQ==}
+  '@geastack/chips@0.1.10':
+    resolution: {integrity: sha512-0ZDOGxh1cuj6SEQebLqQLAbA22GyaC4ZMqiBOm4GL0PHpCD4AgA9f/5GqaL1larhglG+8Txo8N8gEqdULhbbuQ==}
     engines: {node: '>=20.19'}
 
-  '@geastack/cli@0.1.102':
-    resolution: {integrity: sha512-0c2w89Qp9SIQIWE+5xk52o2ud21+47JMdMmeLMQ7IP8z39U1eqaGKiATSZn2ACUBby1xxtNu2uxnwavxFSKWGw==}
+  '@geastack/cli@0.1.108':
+    resolution: {integrity: sha512-PCT9J3EhRNpBsnrwkgIaNu2ObMY2fLEKMMb+BEqoyih3Hw3VLpdSscaHCHXbvRd4RUDSM9acUxHGOslGdgfq1A==}
     engines: {node: '>=22'}
     hasBin: true
 
-  '@geastack/compiler@1.0.29':
-    resolution: {integrity: sha512-jCOKWiN4pK9ZdOq9frmt5oyc72pxQ3kEfaXCMD6OPIFcAfFgIzl0wvtJbKwixncuwxbiJGswTI9iT3WtjllkJA==}
+  '@geastack/compiler@1.0.47':
+    resolution: {integrity: sha512-Zq4sGEFVew3Fnz5BPXcs5MGG6DulvVem8JJxMY59Sf46xqVBGo7r3SAc4ZYTGod0Wh34ZuQqB7BDFTa59T/5rg==}
     engines: {node: '>=20.19'}
     hasBin: true
     peerDependencies:
@@ -130,8 +133,32 @@ packages:
       '@geastack/geatsc-plugin-gea':
         optional: true
 
-  '@geastack/core@0.1.40':
-    resolution: {integrity: sha512-bTja0X92Kd7MqBXIJWno7AfncvJEYgkIlHg59sC4KY8/xe91LfXWZPdG2XPNny6Nb48+pSUK3e5L1+f60d72fw==}
+  '@geastack/compiler@1.0.89':
+    resolution: {integrity: sha512-NxG+9pUjsmmdZwPC4jwZg0gWcq+mUoWUUAH35HeZfPHNJEvK9nRnx6gCY/kj5By4kS5b1kS0DYL5nSunkHUtKQ==}
+    engines: {node: '>=20.19'}
+    hasBin: true
+    peerDependencies:
+      '@geastack/apple': '>=0.2.14'
+      '@geastack/geatsc-plugin-apple-native': '>=0.1.4'
+      '@geastack/geatsc-plugin-gea': '>=0.1.19'
+    peerDependenciesMeta:
+      '@geastack/apple':
+        optional: true
+      '@geastack/geatsc-plugin-apple-native':
+        optional: true
+      '@geastack/geatsc-plugin-gea':
+        optional: true
+
+  '@geastack/core@0.1.49':
+    resolution: {integrity: sha512-1oFJ8N3T0vPK6Tnq4cLuc5mFPzzO/Q5l8bGWyNNbYnXPJrcswFf5zNj6afOhGyNFq+leLhqakLuF/M8BPd2CkQ==}
+    engines: {node: '>=20.19'}
+
+  '@geastack/core@0.1.53':
+    resolution: {integrity: sha512-fOqff480bpG0k+7QZGVhCllvYxWKHMi26jcKuev+AJiUIPD2MEAKEZlw+42vItSWZVxtgfhD7ibWJhN+lzCJig==}
+    engines: {node: '>=20.19'}
+
+  '@geastack/core@0.1.81':
+    resolution: {integrity: sha512-Gh/Qeam3Ug3GuGH7skXEkKGmp4/8C5mHW9R2GMDGSUIiuqdiRnahg75k837wmCfjW0uf5btniJTIFgI1vnanAg==}
     engines: {node: '>=20.19'}
 
   '@geastack/debugger@0.1.0':
@@ -142,8 +169,16 @@ packages:
     resolution: {integrity: sha512-rCIlEvq/ymT9Cq+osnb1sF2iTkEBTVRfaBVq/8tTKlyMQbm0eZScwtxo+BjRm80tjlwJj6WyTOzEWVnF20hg5Q==}
     engines: {node: '>=20.19'}
 
+  '@geastack/elements@0.1.8':
+    resolution: {integrity: sha512-BGG9G/+j2M6KjMWpNwe/1t7tQ/AH5fhu5l6emKIJG5KGXzP5vGVJXLvmTSlfFH6fRW5ZCa9Q2JTBHPkeggMjJw==}
+    engines: {node: '>=20.19'}
+
   '@geastack/engine@0.1.16':
     resolution: {integrity: sha512-3W28bsLQ9uUHrLUnWSAqIl+ybaTfAeYKzcoPQjYPn1rTNlp/ePfE0Wys1FG9VAyl2ucAUJwJFJWORtzbGhQhrg==}
+    engines: {node: '>=20.19'}
+
+  '@geastack/engine@0.1.47':
+    resolution: {integrity: sha512-9yPatfCVmxORR/gBP7dzWHcW+vxvRxjmpzzGXr/bbstkQHDiRy594fefM2WszWlfXkHPIe07sOt1Ser//TP9rQ==}
     engines: {node: '>=20.19'}
 
   '@geastack/geaos@0.1.3':
@@ -154,14 +189,34 @@ packages:
     resolution: {integrity: sha512-ynfI1/cJEgARb2F9zJPXCSoJKJ+UJserZkFwKhyIkPsg2B5wbb7dmjt0vrhs3p7HV591TrIdqF7BvKDMxk5D+w==}
     engines: {node: '>=20.19'}
 
-  '@geastack/geatsc-plugin-gea@0.1.22':
-    resolution: {integrity: sha512-VhixEMv00Oy8LSZkiM7Sv1SKEXP59/Igl8SQck2zWhKzpa6FGu7c64lwwjGfEBZiH9laj3nWQe1MD76NpbFswg==}
+  '@geastack/geatsc-plugin-gea@0.1.26':
+    resolution: {integrity: sha512-IWq+Y333O69pi6RqF346ULPd199VjR/itNDPxpuLpIuANEcUpgAdrCwTCKO1MzU4+2q4E9siO5adDyg58lC/7g==}
+    engines: {node: '>=20.19'}
+    peerDependencies:
+      '@geastack/compiler': '>=1.0.22'
+
+  '@geastack/geatsc-plugin-gea@0.1.28':
+    resolution: {integrity: sha512-XnbVhFERdEinZKa7TDJf0GA91YYQaXF3xneiypzdwB8rpgGqm5Fp3Di3vs6OJD+9Rhb5pIrDwcEYzDXvq67+EA==}
+    engines: {node: '>=20.19'}
+    peerDependencies:
+      '@geastack/compiler': '>=1.0.22'
+
+  '@geastack/geatsc-plugin-gea@0.1.39':
+    resolution: {integrity: sha512-ytCjfH/oqqTkZZe1nPciX30z+sK9nkYKW9U/7iWPLRAim86AXXkkoTHLr5cjbTDmXdBWwyv1JT6zskFBbodvLg==}
     engines: {node: '>=20.19'}
     peerDependencies:
       '@geastack/compiler': '>=1.0.22'
 
   '@geastack/host@0.1.15':
     resolution: {integrity: sha512-++6TDv4VLzfwMet0rZo7hj/UPInObpQ3d+z11wCKcab54HxjcC2nSdwbCmJ+/YZKPaWrW8LJJ0mX5+pZfqHXMA==}
+    engines: {node: '>=20.19'}
+
+  '@geastack/host@0.1.23':
+    resolution: {integrity: sha512-miQ5BHp8d233cx1M/DpTRW8L7OlFglJ4OUEwcKEmgORiOraOlcsQ3+9Xhm6ipqloT96aXy8q2AHp/jdtQCmzSw==}
+    engines: {node: '>=20.19'}
+
+  '@geastack/host@0.1.35':
+    resolution: {integrity: sha512-1fgngiyeQ6QfmHWWlFPRzswfxZyBdBaY3tNK6uC6tY6M3wtNTqrYWrfKGT09EzacPbuWdz8tC3fkEnwYHJLVXg==}
     engines: {node: '>=20.19'}
 
   '@geastack/node-compat@1.0.17':
@@ -177,8 +232,8 @@ packages:
     resolution: {integrity: sha512-YAidYoECBCKbGX2nM56R3+WQ/A9EdNBT1u/H0aykP28Hygf7v40Y19Npfdb4hTaRaDlDo/eOYB2CHIPD+0889w==}
     engines: {node: '>=20.19'}
 
-  '@geastack/targets@0.1.101':
-    resolution: {integrity: sha512-Kc4Wh40AyA5R/F5nzt1QVOGQopKpjvePFT6pJhj+DuWM/R8PckmwgwhsFVtoBS/zSHXooZ4L/45Jkx3+pFTotA==}
+  '@geastack/targets@0.1.129':
+    resolution: {integrity: sha512-IBKqZ3TBbBrnWncSus38D8BKoZjXVuLKLDS5OBYMNiOYxtNiQjUGL/mV+pD7aHoIjjEUKL8FZOwp4saM92rksw==}
     engines: {node: '>=20.19'}
 
   '@img/colour@1.1.0':
@@ -1004,20 +1059,20 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@geastack-community/webview@file:../../ecosystems/geastack/desktop/webview(@geastack/compiler@1.0.29)':
-    dependencies:
-      '@geastack/compiler': 1.0.29(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.22)
+  '@geastack-community/webview@file:../../ecosystems/geastack/desktop/webview(@geastack/compiler@1.0.47)':
+    optionalDependencies:
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
 
-  '@geastack/apple@0.2.15(@types/node@22.20.5)':
+  '@geastack/apple@0.2.18(@types/node@22.20.5)':
     dependencies:
-      '@geastack/compiler': 1.0.29(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.22)
-      '@geastack/core': 0.1.40(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/elements': 0.1.6(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/engine': 0.1.16(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.39)
+      '@geastack/core': 0.1.49(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/elements': 0.1.6(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/engine': 0.1.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
       '@geastack/geaos': 0.1.3
       '@geastack/geatsc-plugin-apple-native': 0.1.4
-      '@geastack/geatsc-plugin-gea': 0.1.22(@geastack/compiler@1.0.29)
-      '@geastack/host': 0.1.15
+      '@geastack/geatsc-plugin-gea': 0.1.39(@geastack/compiler@1.0.47)
+      '@geastack/host': 0.1.35
     transitivePeerDependencies:
       - '@types/node'
       - '@vitejs/devtools'
@@ -1033,13 +1088,13 @@ snapshots:
       - tsx
       - yaml
 
-  '@geastack/chips@0.1.6': {}
+  '@geastack/chips@0.1.10': {}
 
-  '@geastack/cli@0.1.102(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+  '@geastack/cli@0.1.108(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
     dependencies:
       '@clack/prompts': 1.8.1
-      '@geastack/simulator': 0.1.15(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/targets': 0.1.101(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/simulator': 0.1.15(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/targets': 0.1.129(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
       picocolors: 1.1.1
       serialport: 13.0.0
     optionalDependencies:
@@ -1063,16 +1118,43 @@ snapshots:
       - utf-8-validate
       - yaml
 
-  '@geastack/compiler@1.0.29(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.22)':
+  '@geastack/compiler@1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.26)':
     dependencies:
-      '@geastack/node-compat': 1.0.17(@geastack/compiler@1.0.29)
+      '@geastack/node-compat': 1.0.17(@geastack/compiler@1.0.47)
       typescript: 5.9.3
     optionalDependencies:
-      '@geastack/apple': 0.2.15(@types/node@22.20.5)
+      '@geastack/apple': 0.2.18(@types/node@22.20.5)
       '@geastack/geatsc-plugin-apple-native': 0.1.4
-      '@geastack/geatsc-plugin-gea': 0.1.22(@geastack/compiler@1.0.29)
+      '@geastack/geatsc-plugin-gea': 0.1.26(@geastack/compiler@1.0.47)
 
-  '@geastack/core@0.1.40(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+  '@geastack/compiler@1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)':
+    dependencies:
+      '@geastack/node-compat': 1.0.17(@geastack/compiler@1.0.47)
+      typescript: 5.9.3
+    optionalDependencies:
+      '@geastack/apple': 0.2.18(@types/node@22.20.5)
+      '@geastack/geatsc-plugin-apple-native': 0.1.4
+      '@geastack/geatsc-plugin-gea': 0.1.28(@geastack/compiler@1.0.47)
+
+  '@geastack/compiler@1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.39)':
+    dependencies:
+      '@geastack/node-compat': 1.0.17(@geastack/compiler@1.0.47)
+      typescript: 5.9.3
+    optionalDependencies:
+      '@geastack/apple': 0.2.18(@types/node@22.20.5)
+      '@geastack/geatsc-plugin-apple-native': 0.1.4
+      '@geastack/geatsc-plugin-gea': 0.1.39(@geastack/compiler@1.0.47)
+
+  '@geastack/compiler@1.0.89(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.39)':
+    dependencies:
+      '@geastack/node-compat': 1.0.17(@geastack/compiler@1.0.89)
+      typescript: 5.9.3
+    optionalDependencies:
+      '@geastack/apple': 0.2.18(@types/node@22.20.5)
+      '@geastack/geatsc-plugin-apple-native': 0.1.4
+      '@geastack/geatsc-plugin-gea': 0.1.39(@geastack/compiler@1.0.47)
+
+  '@geastack/core@0.1.49(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
     dependencies:
       '@babel/generator': 7.29.8
       '@babel/parser': 7.29.9
@@ -1080,8 +1162,70 @@ snapshots:
       '@babel/types': 7.29.8
       '@geajs/core': 1.5.1
       '@geajs/vite-plugin': 1.5.0(vite@8.3.4(@types/node@22.20.5))
-      '@geastack/compiler': 1.0.29(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.22)
-      '@geastack/geatsc-plugin-gea': 0.1.22(@geastack/compiler@1.0.29)
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.26)
+      '@geastack/geatsc-plugin-gea': 0.1.26(@geastack/compiler@1.0.47)
+      opentype.js: 2.0.0
+      vite: 8.3.4(@types/node@22.20.5)
+    optionalDependencies:
+      sharp: 0.35.5(@types/node@22.20.5)
+    transitivePeerDependencies:
+      - '@geastack/apple'
+      - '@geastack/geatsc-plugin-apple-native'
+      - '@types/node'
+      - '@vitejs/devtools'
+      - esbuild
+      - jiti
+      - less
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
+
+  '@geastack/core@0.1.53(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+    dependencies:
+      '@babel/generator': 7.29.8
+      '@babel/parser': 7.29.9
+      '@babel/traverse': 7.29.10
+      '@babel/types': 7.29.8
+      '@geajs/core': 1.5.1
+      '@geajs/vite-plugin': 1.5.0(vite@8.3.4(@types/node@22.20.5))
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
+      '@geastack/geatsc-plugin-gea': 0.1.28(@geastack/compiler@1.0.47)
+      opentype.js: 2.0.0
+      vite: 8.3.4(@types/node@22.20.5)
+    optionalDependencies:
+      sharp: 0.35.5(@types/node@22.20.5)
+    transitivePeerDependencies:
+      - '@geastack/apple'
+      - '@geastack/geatsc-plugin-apple-native'
+      - '@types/node'
+      - '@vitejs/devtools'
+      - esbuild
+      - jiti
+      - less
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
+
+  '@geastack/core@0.1.81(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+    dependencies:
+      '@babel/generator': 7.29.8
+      '@babel/parser': 7.29.9
+      '@babel/traverse': 7.29.10
+      '@babel/types': 7.29.8
+      '@geajs/core': 1.5.1
+      '@geajs/vite-plugin': 1.5.0(vite@8.3.4(@types/node@22.20.5))
+      '@geastack/compiler': 1.0.89(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.39)
+      '@geastack/geatsc-plugin-gea': 0.1.39(@geastack/compiler@1.0.89)
       opentype.js: 2.0.0
       vite: 8.3.4(@types/node@22.20.5)
     optionalDependencies:
@@ -1114,9 +1258,9 @@ snapshots:
       - utf-8-validate
     optional: true
 
-  '@geastack/elements@0.1.6(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+  '@geastack/elements@0.1.6(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
     dependencies:
-      '@geastack/core': 0.1.40(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/core': 0.1.49(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
     transitivePeerDependencies:
       - '@geastack/apple'
       - '@geastack/geatsc-plugin-apple-native'
@@ -1134,9 +1278,49 @@ snapshots:
       - tsx
       - yaml
 
-  '@geastack/engine@0.1.16(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+  '@geastack/elements@0.1.8(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
     dependencies:
-      '@geastack/core': 0.1.40(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/core': 0.1.49(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+    transitivePeerDependencies:
+      - '@geastack/apple'
+      - '@geastack/geatsc-plugin-apple-native'
+      - '@types/node'
+      - '@vitejs/devtools'
+      - esbuild
+      - jiti
+      - less
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
+
+  '@geastack/engine@0.1.16(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+    dependencies:
+      '@geastack/core': 0.1.49(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+    transitivePeerDependencies:
+      - '@geastack/apple'
+      - '@geastack/geatsc-plugin-apple-native'
+      - '@types/node'
+      - '@vitejs/devtools'
+      - esbuild
+      - jiti
+      - less
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
+
+  '@geastack/engine@0.1.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+    dependencies:
+      '@geastack/core': 0.1.81(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
     transitivePeerDependencies:
       - '@geastack/apple'
       - '@geastack/geatsc-plugin-apple-native'
@@ -1158,24 +1342,49 @@ snapshots:
 
   '@geastack/geatsc-plugin-apple-native@0.1.4': {}
 
-  '@geastack/geatsc-plugin-gea@0.1.22(@geastack/compiler@1.0.29)':
+  '@geastack/geatsc-plugin-gea@0.1.26(@geastack/compiler@1.0.47)':
     dependencies:
-      '@geastack/compiler': 1.0.29(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.22)
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
+      typescript: 5.9.3
+
+  '@geastack/geatsc-plugin-gea@0.1.28(@geastack/compiler@1.0.47)':
+    dependencies:
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
+      typescript: 5.9.3
+
+  '@geastack/geatsc-plugin-gea@0.1.39(@geastack/compiler@1.0.47)':
+    dependencies:
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
+      typescript: 5.9.3
+
+  '@geastack/geatsc-plugin-gea@0.1.39(@geastack/compiler@1.0.89)':
+    dependencies:
+      '@geastack/compiler': 1.0.89(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.39)
       typescript: 5.9.3
 
   '@geastack/host@0.1.15': {}
 
-  '@geastack/node-compat@1.0.17(@geastack/compiler@1.0.29)':
+  '@geastack/host@0.1.23': {}
+
+  '@geastack/host@0.1.35': {}
+
+  '@geastack/node-compat@1.0.17(@geastack/compiler@1.0.47)':
     dependencies:
       '@types/node': 22.20.5
     optionalDependencies:
-      '@geastack/compiler': 1.0.29(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.22)
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
 
-  '@geastack/simulator@0.1.15(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+  '@geastack/node-compat@1.0.17(@geastack/compiler@1.0.89)':
     dependencies:
-      '@geastack/core': 0.1.40(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/elements': 0.1.6(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/engine': 0.1.16(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@types/node': 22.20.5
+    optionalDependencies:
+      '@geastack/compiler': 1.0.89(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.39)
+
+  '@geastack/simulator@0.1.15(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+    dependencies:
+      '@geastack/core': 0.1.49(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/elements': 0.1.6(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/engine': 0.1.16(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
       '@geastack/geaos': 0.1.3
       '@geastack/host': 0.1.15
       vite: 8.3.4(@types/node@22.20.5)
@@ -1196,16 +1405,15 @@ snapshots:
       - tsx
       - yaml
 
-  '@geastack/targets@0.1.101(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
+  '@geastack/targets@0.1.129(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)':
     dependencies:
-      '@geastack/chips': 0.1.6
-      '@geastack/compiler': 1.0.29(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.22)
-      '@geastack/core': 0.1.40(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/elements': 0.1.6(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/engine': 0.1.16(@geastack/apple@0.2.15(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
-      '@geastack/geaos': 0.1.3
-      '@geastack/geatsc-plugin-gea': 0.1.22(@geastack/compiler@1.0.29)
-      '@geastack/host': 0.1.15
+      '@geastack/chips': 0.1.10
+      '@geastack/compiler': 1.0.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@geastack/geatsc-plugin-gea@0.1.28)
+      '@geastack/core': 0.1.53(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/elements': 0.1.8(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/engine': 0.1.47(@geastack/apple@0.2.18(@types/node@22.20.5))(@geastack/geatsc-plugin-apple-native@0.1.4)(@types/node@22.20.5)
+      '@geastack/geatsc-plugin-gea': 0.1.28(@geastack/compiler@1.0.47)
+      '@geastack/host': 0.1.23
     transitivePeerDependencies:
       - '@geastack/apple'
       - '@geastack/geatsc-plugin-apple-native'
