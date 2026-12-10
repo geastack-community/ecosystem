@@ -79,6 +79,12 @@ jobs:
             if (-not (Test-Path "$package/$file")) { throw "missing $package/$file" }
           }
 
+      - name: Verify the installed package advertises a loadable compiler plugin
+        working-directory: e2e/webview-windows-app
+        run: |
+          node -e "const p = require('./node_modules/@geastack-community/webview/package.json'); if (p.geatsc?.plugin !== './geatsc-plugin.mjs') throw new Error('missing geatsc.plugin metadata'); console.log(p.geatsc)"
+          node --input-type=module -e "const p = await import('./node_modules/@geastack-community/webview/geatsc-plugin.mjs'); console.log(p.default.name)"
+
       - name: Typecheck the test app
         working-directory: e2e/webview-windows-app
         run: pnpm tsc --noEmit
