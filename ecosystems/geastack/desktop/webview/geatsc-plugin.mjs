@@ -7,7 +7,7 @@
 import { cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { inertPluginInstance } from '@geastack/compiler/plugin'
-import { declarationModules, hostConstructors, hostMembers, nativeIncludes, nativeTypes } from './plugin-tables.mjs'
+import { declarationModules, hostConstructors, hostMembers, nativeIncludesForTarget, nativeTypes } from './plugin-tables.mjs'
 import { assertSupportedTarget } from './target.mjs'
 
 const relativeHeader = 'geastack/webview/webview.h'
@@ -18,7 +18,7 @@ export const webviewPlugin = {
   instantiate: (options) => {
     // Reject unsupported or unknown targets before exposing native capabilities
     // to registration/resolution and code generation.
-    assertSupportedTarget(options)
+    const target = assertSupportedTarget(options)
     return {
       ...inertPluginInstance,
       // Keep generated includes relocatable: the compiler writes units first,
@@ -27,7 +27,7 @@ export const webviewPlugin = {
       capabilities: {
         ...inertPluginInstance.capabilities,
         nativeTypes,
-        nativeIncludes,
+        nativeIncludes: nativeIncludesForTarget(target),
         hostMembers,
         hostConstructors,
         declarationModules,
