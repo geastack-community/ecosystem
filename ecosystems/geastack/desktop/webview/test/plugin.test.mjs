@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { carrier, declarationModules, hostConstructors, hostMembers, nativeIncludes, nativeTypes, webviewHeader } from '../plugin-tables.mjs'
 
 const root = new URL('..', import.meta.url)
 const declaration = readFileSync(new URL('types/index.d.ts', root), 'utf8')
+const packageJson = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
+const pluginSource = readFileSync(new URL('geatsc-plugin.mjs', root), 'utf8')
 const header = readFileSync(new URL('native/include/geastack/webview/webview.h', root), 'utf8')
 const sources = {
   'native/win32/webview.cpp': readFileSync(new URL('native/win32/webview.cpp', root), 'utf8'),
@@ -47,4 +50,16 @@ test('gea-native.json names files the package ships or fetches', () => {
   const manifest = JSON.parse(readFileSync(new URL('gea-native.json', root), 'utf8'))
   assert.deepEqual(manifest.windows.sources, ['native/win32/webview.cpp'])
   assert.ok(manifest.windows.includeDirs.includes('native/include'))
+})
+
+test('the package advertises its compiler plugin for automatic discovery', () => {
+  assert.equal(packageJson.geatsc?.plugin, './geatsc-plugin.mjs')
+  assert.equal(packageJson.peerDependenciesMeta?.['@geastack/compiler']?.optional, true)
+  assert.match(pluginSource, /generatedSupportIncludes:\s*\[relativeHeader\]/)
+  assert.match(pluginSource, /writeArtifacts:\s*\(outDir\)\s*=>\s*cpSync\(headers, outDir/)
+})
+
+test('generated native includes never contain an absolute build-machine path', () => {
+  assert.equal(path.isAbsolute(nativeIncludes.get(carrier)), false)
+  assert.ok(nativeIncludes.get(carrier).endsWith(webviewHeader))
 })
