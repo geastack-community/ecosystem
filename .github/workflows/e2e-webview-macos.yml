@@ -48,8 +48,6 @@ jobs:
 
       - name: Build the test app
         working-directory: e2e/webview-macos-app
-        env:
-          GEA_EXTRA_GEATSC_PLUGINS: ${{ github.workspace }}/e2e/webview-macos-app/node_modules/@geastack-community/webview/geatsc-plugin.mjs
         run: npx gea build --target macos
 
       - name: Grant execute permission
