@@ -10,6 +10,7 @@ export class App extends ReactiveComponent {
   onAfterRender() {
     // The handle table keeps the control alive; nothing needs to hold it here.
     const webview = new GeaWebView(mainWindowHandle())
+    webview.setFrame(0, 0, 800, 600)
     webview.navigate(RED_PAGE)
   }
 
