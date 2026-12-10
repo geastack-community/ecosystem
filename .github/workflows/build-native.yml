@@ -19,16 +19,26 @@ jobs:
         with:
           node-version: 22
 
-      - name: Select the Visual Studio LLVM toolchain
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Visual Studio 18's MSVC STL requires Clang 22 or newer.
+      - name: Install LLVM 22
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0
+        with:
+          version: "22.1.8"
+          force-url: https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe
+          directory: ${{ runner.temp }}\\llvm
+
+      - name: Verify the Windows Clang version
         shell: pwsh
         run: |
-          $clang = Join-Path $env:VSINSTALLDIR 'VC\Tools\Llvm\x64\bin\clang-cl.exe'
-          if (-not (Test-Path $clang)) {
-            throw "Expected Visual Studio clang-cl was not found: $clang"
+          $versionText = clang-cl --version
+          if ($LASTEXITCODE -ne 0 -or ($versionText -join "`n") -notlike '*clang version 22.*') {
+            throw "Expected Clang 22.x, but found: $versionText"
           }
-          & $clang --version
-          "GEA_WINDOWS_CLANG_CL=$clang" | Out-File -FilePath $env:GITHUB_ENV -Append
-
+          $versionText
       - name: Test plugin tables
         run: node --test test/plugin.test.mjs
 
