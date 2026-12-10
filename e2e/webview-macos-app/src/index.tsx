@@ -9,6 +9,7 @@ export class App extends ReactiveComponent {
   onAfterRender() {
     // 0: the app's own window.
     const webview = new GeaWebView(0)
+    webview.setFrame(0, 0, 800, 600)
     webview.navigate(RED_PAGE)
   }
 
