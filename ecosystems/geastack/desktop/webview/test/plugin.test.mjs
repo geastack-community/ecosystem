@@ -128,3 +128,26 @@ test('generated native includes never contain an absolute build-machine path', (
     assert.ok(include.endsWith(webviewHeader))
   }
 })
+
+test('the public messaging API is registered in the native host table', () => {
+  for (const name of ['allowOrigin', 'clearAllowedOrigins', 'onMessage', 'removeMessageHandler', 'postMessage']) {
+    assert.ok(hostMembers.has(`${carrier}.${name}`), `missing host member: ${name}`)
+  }
+  assert.match(declaration, /onMessage\(callback: \(json: string\) => void\): void/)
+  assert.match(header, /std::function<void\(std::string\)> callback/)
+  assert.match(header, /GeaWebView_postMessage\(GeaWebView self, std::string json\)/)
+  assert.match(sources['native/win32/webview.cpp'], /add_WebMessageReceived/)
+  assert.match(sources['native/win32/webview.cpp'], /PostWebMessageAsJson/)
+  assert.match(sources['native/macos/webview.mm'], /WKScriptMessageHandler/)
+  assert.match(sources['native/macos/webview.mm'], /geastack-message/)
+})
+
+test('bridge origins are deny-by-default and message handlers are removed on destroy', () => {
+  const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
+  assert.match(bridge, /configuredOrigin/)
+  assert.match(bridge, /http/)
+  assert.match(sources['native/win32/webview.cpp'], /allowedOrigins\.count\(origin\) != 0/)
+  assert.match(sources['native/macos/webview.mm'], /allowedOrigins\.count\(origin\) != 0/)
+  assert.match(sources['native/win32/webview.cpp'], /remove_WebMessageReceived/)
+  assert.match(sources['native/macos/webview.mm'], /removeScriptMessageHandlerForName/)
+})
