@@ -58,6 +58,39 @@ accepts `0` to use the app's own window.
 top-left origin on both platforms. The macOS backend converts those pixel
 coordinates to AppKit points using the hosting window's backing scale factor.
 
+## JavaScript bridge
+
+The bridge is disabled for every origin by default. Before enabling it, allow
+each trusted HTTP(S) origin explicitly:
+
+```ts
+view.allowOrigin('https://app.example.com')
+view.onMessage((json) => {
+  const message = JSON.parse(json)
+  // Validate the message type and payload before acting on it.
+})
+view.postMessage(JSON.stringify({ type: 'app-ready' }))
+```
+
+The page can send structured values with
+`window.geastack.postMessage({ type: 'selection', id: 42 })`. Messages from
+the host arrive as a `geastack-message` CustomEvent, with the parsed value in
+`event.detail`:
+
+```js
+window.addEventListener('geastack-message', (event) => {
+  console.log(event.detail)
+})
+```
+
+The native callback receives JSON text. The bridge accepts messages only from
+the top-level document and only when its exact HTTP(S) origin is in the
+allowlist. `allowOrigin` accepts an origin (for example,
+`https://app.example.com`), not a URL with a path. The allowlist is per
+WebView and starts empty. Call `clearAllowedOrigins()` to revoke all origins,
+and `removeMessageHandler()` to unregister the native callback. Do not treat
+the bridge as a substitute for validating message types and payloads.
+
 ## macOS
 
 The macOS target has no hook for a dependency to add native sources, so the app
@@ -94,5 +127,4 @@ The WebView2 Runtime must be installed on the machine that runs the app.
 ## Limits
 
 - All calls must be made on the UI thread that owns the parent window.
-- The API currently exposes navigation, positioning and destruction only; script
-  execution, messaging and navigation events are not implemented yet.
+- JavaScript evaluation and navigation lifecycle events are not implemented yet.
