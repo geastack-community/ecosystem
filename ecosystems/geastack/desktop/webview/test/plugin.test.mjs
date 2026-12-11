@@ -139,7 +139,7 @@ test('the public messaging API is registered in the native host table', () => {
   assert.match(sources['native/win32/webview.cpp'], /add_WebMessageReceived/)
   assert.match(sources['native/win32/webview.cpp'], /PostWebMessageAsJson/)
   assert.match(sources['native/macos/webview.mm'], /WKScriptMessageHandler/)
-  assert.match(sources['native/macos/webview.mm'], /geastack-message/)
+  assert.match(bridge, /geastack-message/)
 })
 
 test('bridge origins are deny-by-default and message handlers are removed on destroy', () => {
