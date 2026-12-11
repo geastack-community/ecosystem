@@ -162,7 +162,7 @@ test('bridge origins are deny-by-default and message handlers are removed on des
 
 test('the page bridge sends versioned messages and dispatches host payloads', () => {
   const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
-  const script = bridge.match(/R"GEA\\(([\\s\\S]*?)\\)GEA"/)?.[1]
+  const script = bridge.match(/R"GEA\(([\s\S]*?)\)GEA"/)?.[1]
   assert.ok(script, 'shared bridge script must be present')
   const sent = []
   const listeners = new Map()
