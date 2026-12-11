@@ -199,12 +199,13 @@ double GeaWebView_create(double parentHandle) {
                                 args->get_Source(&source);
                                 args->get_WebMessageAsJson(&json);
                                 const bool allowed = source && originAllowed(*instance, source);
-                                if (allowed && json && std::wcslen(json) <= 1024 * 1024) {
-                                  const std::wstring envelopePrefix = L"{\"version\":1,\"payload\":";
+                                if (allowed && json) {
                                   const std::wstring wire(json);
+                                  const std::wstring envelopePrefix = L"{\"version\":1,\"payload\":";
                                   if (wire.compare(0, envelopePrefix.size(), envelopePrefix) == 0 &&
                                       !wire.empty() && wire.back() == L'}') {
-                                    instance->messageHandler(toUtf8(json));
+                                    const std::string encoded = toUtf8(json);
+                                    if (encoded.size() <= 1024 * 1024) instance->messageHandler(encoded);
                                   }
                                 }
                                 CoTaskMemFree(source);
