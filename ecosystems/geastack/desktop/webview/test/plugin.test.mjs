@@ -160,6 +160,28 @@ test('bridge origins are deny-by-default and message handlers are removed on des
   assert.match(sources['native/macos/webview.mm'], /removeScriptMessageHandlerForName/)
 })
 
+
+test('bridge installation and delivery are isolated per WebView and respect lifecycle', () => {
+  const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
+  const windows = sources['native/win32/webview.cpp']
+  const macos = sources['native/macos/webview.mm']
+
+  assert.match(windows, /\[instance\]\(ICoreWebView2 \*, ICoreWebView2WebMessageReceivedEventArgs \*args\)/)
+  assert.match(windows, /instance->state != State::Ready \|\| !args \|\| !instance->messageHandler/)
+  assert.match(windows, /instance->webview->remove_WebMessageReceived\(instance->messageToken\)/)
+  assert.ok(windows.indexOf('AddScriptToExecuteOnDocumentCreated') < windows.indexOf('instance->webview->Navigate(instance->pendingUrl.c_str())'))
+
+  assert.match(macos, /dispatchScriptMessage\(unsigned long long handle, WKScriptMessage \*message\)/)
+  assert.match(macos, /views\(\)\.find\(static_cast<std::uint64_t>\(handle\)\)/)
+  assert.match(macos, /WKUserScriptInjectionTimeAtDocumentStart/)
+  assert.match(macos, /forMainFrameOnly:NO/)
+  assert.match(macos, /removeScriptMessageHandlerForName:@\"geastack\"/)
+  assert.match(macos, /instance->messageHandler = nullptr/)
+
+  assert.match(bridge, /Object\.defineProperty\(window, '__geaReceiveMessage'/)
+  assert.match(bridge, /Object\.freeze\(\{ postMessage: send \}\)/)
+})
+
 test('the page bridge sends versioned messages and dispatches host payloads', () => {
   const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
   const script = bridge.match(/R"GEA\(([\s\S]*?)\)GEA"/)?.[1]
