@@ -13,14 +13,40 @@
 #include <dlfcn.h>
 
 #include <cstdint>
+#include <functional>
+#include <set>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
 
 #include "../include/geastack/webview/webview.h"
+#include "../include/geastack/webview/bridge.h"
+
+namespace gea::webview {
+void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message);
+}
+
+@interface GeaWebViewScriptHandler : NSObject <WKScriptMessageHandler>
+@property(nonatomic, assign) unsigned long long handle;
+@end
+
+@implementation GeaWebViewScriptHandler
+- (void)userContentController:(WKUserContentController *)userContentController
+      didReceiveScriptMessage:(WKScriptMessage *)message {
+  gea::webview::dispatchScriptMessage(self.handle, message);
+}
+@end
 
 namespace gea::webview {
 namespace {
+
+struct Instance {
+  WKWebView *view = nil;
+  GeaWebViewScriptHandler *scriptHandler = nil;
+  std::function<void(std::string)> messageHandler;
+  std::set<std::string> allowedOrigins;
+};
 
 template <typename Fn>
 void runOnMain(Fn &&fn) {
@@ -42,8 +68,8 @@ std::mutex &tableMutex() {
   static std::mutex mutex;
   return mutex;
 }
-std::unordered_map<std::uint64_t, WKWebView *> &views() {
-  static std::unordered_map<std::uint64_t, WKWebView *> table;
+std::unordered_map<std::uint64_t, std::shared_ptr<Instance>> &views() {
+  static std::unordered_map<std::uint64_t, std::shared_ptr<Instance>> table;
   return table;
 }
 std::uint64_t &nextHandle() {
@@ -51,10 +77,57 @@ std::uint64_t &nextHandle() {
   return next;
 }
 
-WKWebView *lookup(GeaWebView self) {
+std::shared_ptr<Instance> lookup(GeaWebView self) {
   std::lock_guard<std::mutex> lock(tableMutex());
   auto found = views().find(static_cast<std::uint64_t>(self.handle));
-  return found == views().end() ? nil : found->second;
+  return found == views().end() ? nullptr : found->second;
+}
+
+std::string originOf(NSURL *url) {
+  if (!url.scheme || !url.host) return {};
+  NSString *scheme = url.scheme.lowercaseString;
+  if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"]) return {};
+  NSString *host = url.host.lowercaseString;
+  NSNumber *port = url.port;
+  const NSInteger number = port ? port.integerValue : ([scheme isEqualToString:@"https"] ? 443 : 80);
+  NSString *authority = (number == 80 && [scheme isEqualToString:@"http"]) ||
+                        (number == 443 && [scheme isEqualToString:@"https"])
+      ? host : [NSString stringWithFormat:@"%@:%ld", host, (long)number];
+  return [[NSString stringWithFormat:@"%@://%@", scheme, authority] UTF8String] ?: "";
+}
+
+bool originAllowed(const Instance &instance, NSURL *url) {
+  const std::string origin = originOf(url);
+  return !origin.empty() && instance.allowedOrigins.count(origin) != 0;
+}
+
+std::string jsonText(id value) {
+  if (!value || ![NSJSONSerialization isValidJSONObject:value]) {
+    if (![value isKindOfClass:[NSString class]] && ![value isKindOfClass:[NSNumber class]] &&
+        value != [NSNull null]) return {};
+  }
+  NSError *error = nil;
+  NSData *data = [NSJSONSerialization dataWithJSONObject:value
+                                                  options:NSJSONWritingFragmentsAllowed
+                                                    error:&error];
+  if (!data || error) return {};
+  return std::string(static_cast<const char *>(data.bytes), data.length);
+}
+
+void dispatchScriptMessage(unsigned long long rawHandle, WKScriptMessage *message) {
+  runOnMain([&] {
+    std::shared_ptr<Instance> instance;
+    {
+      std::lock_guard<std::mutex> lock(tableMutex());
+      auto found = views().find(static_cast<std::uint64_t>(rawHandle));
+      if (found == views().end()) return;
+      instance = found->second;
+    }
+    if (!message || !message.frameInfo.isMainFrame || !instance->messageHandler ||
+        !originAllowed(*instance, message.frameInfo.securityOrigin ? message.frameInfo.request.URL : nil)) return;
+    const std::string json = jsonText(message.body);
+    if (!json.empty()) instance->messageHandler(json);
+  });
 }
 
 // 0 -> the app's own window (key, then main, then the first one);
@@ -119,6 +192,16 @@ double GeaWebView_create(double parentHandle) {
     if (!parent || !configurationClass || !viewClass) return;
 
     WKWebViewConfiguration *configuration = [[configurationClass alloc] init];
+    WKUserContentController *contentController = [[WKUserContentController alloc] init];
+    GeaWebViewScriptHandler *handler = [[GeaWebViewScriptHandler alloc] init];
+    handler.handle = nextHandle();
+    [contentController addScriptMessageHandler:handler name:@"geastack"];
+    NSString *scriptText = [NSString stringWithUTF8String:bridge::injectedScript];
+    WKUserScript *userScript = [[WKUserScript alloc] initWithSource:scriptText
+                                                      injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+                                                   forMainFrameOnly:YES];
+    [contentController addUserScript:userScript];
+    configuration.userContentController = contentController;
     WKWebView *view = [[viewClass alloc] initWithFrame:parent.bounds configuration:configuration];
     // Gea's host view is layer-backed; keep the native WebView above its
     // drawing surface and any subsequently-added host subviews.
@@ -135,15 +218,19 @@ double GeaWebView_create(double parentHandle) {
           (unsigned long)parent.subviews.count, view.superview != nil, view.window != nil, view.hidden);
 
     std::lock_guard<std::mutex> lock(tableMutex());
-    handle = static_cast<double>(nextHandle()++);
-    views()[static_cast<std::uint64_t>(handle)] = view;
+    handle = static_cast<double>(handler.handle);
+    auto instance = std::make_shared<Instance>();
+    instance->view = view;
+    instance->scriptHandler = handler;
+    views()[static_cast<std::uint64_t>(handle)] = instance;
   });
   return handle;
 }
 
 void GeaWebView_navigate(GeaWebView self, std::string url) {
   runOnMain([&] {
-    WKWebView *view = lookup(self);
+    std::shared_ptr<Instance> instance = lookup(self);
+    WKWebView *view = instance ? instance->view : nil;
     NSURL *target = makeURL(url);
     NSLog(@"[GeaWebView] navigate handle=%.0f viewValid=%d targetValid=%d scheme=%s",
           self.handle, view != nil, target != nil, target.scheme.UTF8String ?: "(null)");
@@ -179,7 +266,8 @@ void GeaWebView_navigate(GeaWebView self, std::string url) {
 
 void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, double height) {
   runOnMain([&] {
-    WKWebView *view = lookup(self);
+    std::shared_ptr<Instance> instance = lookup(self);
+    WKWebView *view = instance ? instance->view : nil;
     NSView *parent = view.superview;
     if (!view || !parent) return;
     view.autoresizingMask = NSViewNotSizable;
@@ -194,6 +282,44 @@ void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, doub
   });
 }
 
+
+void GeaWebView_allowOrigin(GeaWebView self, std::string origin) {
+  runOnMain([&] {
+    auto instance = lookup(self);
+    const std::string normalized = bridge::configuredOrigin(origin);
+    if (instance && !normalized.empty()) instance->allowedOrigins.insert(normalized);
+  });
+}
+
+void GeaWebView_clearAllowedOrigins(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->allowedOrigins.clear(); });
+}
+
+void GeaWebView_onMessage(GeaWebView self, std::function<void(std::string)> callback) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->messageHandler = std::move(callback); });
+}
+
+void GeaWebView_removeMessageHandler(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->messageHandler = nullptr; });
+}
+
+void GeaWebView_postMessage(GeaWebView self, std::string json) {
+  runOnMain([&] {
+    auto instance = lookup(self);
+    if (!instance || !instance->view || !originAllowed(*instance, instance->view.URL)) return;
+    NSData *data = [NSData dataWithBytes:json.data() length:json.size()];
+    NSError *error = nil;
+    id value = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:&error];
+    if (!value || error) return;
+    std::string encoded = jsonText(value);
+    if (encoded.empty()) return;
+    NSString *literal = [[NSString alloc] initWithBytes:encoded.data() length:encoded.size() encoding:NSUTF8StringEncoding];
+    NSString *source = [NSString stringWithFormat:
+      @"window.dispatchEvent(new CustomEvent('geastack-message',{detail:%@}));", literal];
+    [instance->view evaluateJavaScript:source completionHandler:nil];
+  });
+}
+
 void GeaWebView_destroy(GeaWebView self) {
   runOnMain([&] {
     WKWebView *view = nil;
@@ -201,7 +327,11 @@ void GeaWebView_destroy(GeaWebView self) {
       std::lock_guard<std::mutex> lock(tableMutex());
       auto found = views().find(static_cast<std::uint64_t>(self.handle));
       if (found == views().end()) return;
-      view = found->second;
+      auto instance = found->second;
+      view = instance->view;
+      [view.configuration.userContentController removeScriptMessageHandlerForName:@"geastack"];
+      instance->messageHandler = nullptr;
+      instance->scriptHandler = nil;
       views().erase(found);
     }
     [view stopLoading];
