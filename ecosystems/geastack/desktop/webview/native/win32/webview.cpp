@@ -200,7 +200,7 @@ double GeaWebView_create(double parentHandle) {
                                 args->get_WebMessageAsJson(&json);
                                 const bool allowed = source && originAllowed(*instance, source);
                                 if (allowed && json && std::wcslen(json) <= 1024 * 1024) {
-                                  const std::wstring envelopePrefix = L"{\\\"version\\\":1,\\\"payload\\\":";
+                                  const std::wstring envelopePrefix = L"{\"version\":1,\"payload\":";
                                   const std::wstring wire(json);
                                   if (wire.compare(0, envelopePrefix.size(), envelopePrefix) == 0 &&
                                       !wire.empty() && wire.back() == L'}') {
@@ -303,7 +303,7 @@ void GeaWebView_postMessage(GeaWebView self, std::string json) {
   const bool allowed = originAllowed(*instance, source);
   CoTaskMemFree(source);
   if (!allowed) return;
-  const std::wstring wide = L\"{\\\"version\\\":1,\\\"payload\\\":\" + gea::windows::text::toWide(json) + L\"}\";
+    const std::wstring wide = L"{\"version\":1,\"payload\":" + gea::windows::text::toWide(json) + L"}";
   if (FAILED(instance->webview->PostWebMessageAsJson(wide.c_str()))) return;
 }
 
