@@ -199,7 +199,14 @@ double GeaWebView_create(double parentHandle) {
                                 args->get_Source(&source);
                                 args->get_WebMessageAsJson(&json);
                                 const bool allowed = source && originAllowed(*instance, source);
-                                if (allowed && json) instance->messageHandler(toUtf8(json));
+                                if (allowed && json && std::wcslen(json) <= 1024 * 1024) {
+                                  const std::wstring envelopePrefix = L"{\\\"version\\\":1,\\\"payload\\\":";
+                                  const std::wstring wire(json);
+                                  if (wire.compare(0, envelopePrefix.size(), envelopePrefix) == 0 &&
+                                      !wire.empty() && wire.back() == L'}') {
+                                    instance->messageHandler(toUtf8(json));
+                                  }
+                                }
                                 CoTaskMemFree(source);
                                 CoTaskMemFree(json);
                                 return S_OK;
@@ -290,13 +297,13 @@ void GeaWebView_removeMessageHandler(GeaWebView self) {
 
 void GeaWebView_postMessage(GeaWebView self, std::string json) {
   InstancePtr instance = lookup(self);
-  if (!instance || instance->state != State::Ready || !instance->bridgeReady || !instance->webview) return;
+  if (!instance || instance->state != State::Ready || !instance->bridgeReady || !instance->webview || json.empty() || json.size() > 1024 * 1024) return;
   LPWSTR source = nullptr;
   if (FAILED(instance->webview->get_Source(&source)) || !source) return;
   const bool allowed = originAllowed(*instance, source);
   CoTaskMemFree(source);
   if (!allowed) return;
-  const std::wstring wide = gea::windows::text::toWide(json);
+  const std::wstring wide = L\"{\\\"version\\\":1,\\\"payload\\\":\" + gea::windows::text::toWide(json) + L\"}\";
   if (FAILED(instance->webview->PostWebMessageAsJson(wide.c_str()))) return;
 }
 
