@@ -76,7 +76,12 @@ $process = $null
 try {
   $serverReady = $false
   for ($i = 0; $i -lt 40; $i++) {
-    try { Invoke-RestMethod 'http://127.0.0.1:43127/result' -TimeoutSec 1 | Out-Null; $serverReady = $true; break } catch { Start-Sleep -Milliseconds 250 }
+    try {
+      Invoke-RestMethod 'http://127.0.0.1:43127/result' -TimeoutSec 1 | Out-Null
+      Invoke-WebRequest 'http://127.0.0.1:43128/untrusted' -TimeoutSec 1 | Out-Null
+      $serverReady = $true
+      break
+    } catch { Start-Sleep -Milliseconds 250 }
   }
   if (-not $serverReady) { throw 'the loopback bridge test server did not start' }
   $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
