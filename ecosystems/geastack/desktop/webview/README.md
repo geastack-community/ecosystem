@@ -83,9 +83,9 @@ window.addEventListener('geastack-message', (event) => {
 })
 ```
 
-The native callback receives JSON text. The bridge accepts messages only from
-the top-level document and only when its exact HTTP(S) origin is in the
-allowlist. `allowOrigin` accepts an origin (for example,
+The native callback receives JSON text. The bridge accepts messages from
+documents whose exact HTTP(S) origin is in the allowlist; this includes frames
+served from an explicitly trusted origin. `allowOrigin` accepts an origin (for example,
 `https://app.example.com`), not a URL with a path. The allowlist is per
 WebView and starts empty. Call `clearAllowedOrigins()` to revoke all origins,
 and `removeMessageHandler()` to unregister the native callback. Do not treat
