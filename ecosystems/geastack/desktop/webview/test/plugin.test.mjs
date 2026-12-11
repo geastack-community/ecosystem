@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { test } from 'node:test'
 import { carrier, declarationModules, hostConstructors, hostMembers, nativeIncludesForTarget, nativeTypes, webviewHeader } from '../plugin-tables.mjs'
 import { assertSupportedTarget } from '../target.mjs'
@@ -157,4 +158,35 @@ test('bridge origins are deny-by-default and message handlers are removed on des
   assert.match(sources['native/macos/webview.mm'], /allowedOrigins\.count\(origin\) != 0/)
   assert.match(sources['native/win32/webview.cpp'], /remove_WebMessageReceived/)
   assert.match(sources['native/macos/webview.mm'], /removeScriptMessageHandlerForName/)
+})
+
+test('the page bridge sends versioned messages and dispatches host payloads', () => {
+  const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
+  const script = bridge.match(/R"GEA\\(([\\s\\S]*?)\\)GEA"/)?.[1]
+  assert.ok(script, 'shared bridge script must be present')
+  const sent = []
+  const listeners = new Map()
+  const dispatched = []
+  const window = {
+    chrome: {
+      webview: {
+        postMessage: (value) => sent.push(value),
+        addEventListener: (name, callback) => listeners.set(name, callback),
+      },
+    },
+    dispatchEvent: (event) => dispatched.push(event),
+  }
+  class TestCustomEvent {
+    constructor(type, options) { this.type = type; this.detail = options.detail }
+  }
+  runInNewContext(script, { window, CustomEvent: TestCustomEvent, TextEncoder })
+  window.geastack.postMessage({ type: 'ping' })
+  assert.equal(JSON.stringify(sent[0]), JSON.stringify({ version: 1, payload: { type: 'ping' } }))
+  listeners.get('message')({ data: { version: 1, payload: { type: 'pong' } } })
+  assert.equal(dispatched.length, 1)
+  assert.equal(dispatched[0].type, 'geastack-message')
+  assert.equal(JSON.stringify(dispatched[0].detail), JSON.stringify({ type: 'pong' }))
+  listeners.get('message')({ data: { version: 2, payload: { type: 'ignored' } } })
+  assert.equal(dispatched.length, 1)
+  assert.throws(() => window.geastack.postMessage('x'.repeat(1048576)), /1 MiB/)
 })
