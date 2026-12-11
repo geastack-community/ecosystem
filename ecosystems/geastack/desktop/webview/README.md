@@ -2,7 +2,8 @@
 
 A web view for GeaStack desktop apps, lowered by a geatsc compiler plugin. Status:
 **alpha.** Windows (WebView2) and macOS (WKWebView) are verified by their CI
-end-to-end workflows.
+end-to-end workflows, including a bidirectional message round trip and a
+negative probe that sends a message from a different loopback origin.
 
 ## Supported targets
 
