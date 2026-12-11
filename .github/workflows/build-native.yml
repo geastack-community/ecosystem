@@ -1,0 +1,49 @@
+name: Build Native
+
+on:
+  push:
+    branches:
+      - '**'
+
+jobs:
+  webview-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: ecosystems/geastack/desktop/webview
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Visual Studio 18's MSVC STL requires Clang 22 or newer.
+      - name: Install LLVM 22
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0
+        with:
+          version: "22.1.8"
+          force-url: https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe
+          directory: ${{ runner.temp }}\\llvm
+
+      - name: Verify the Windows Clang version
+        shell: pwsh
+        run: |
+          $versionText = clang-cl --version
+          if ($LASTEXITCODE -ne 0 -or ($versionText -join "`n") -notlike '*clang version 22.*') {
+            throw "Expected Clang 22.x, but found: $versionText"
+          }
+          $versionText
+      - name: Test plugin tables
+        run: node --test test/plugin.test.mjs
+
+      - name: Fetch WebView2 SDK
+        run: node scripts/fetch-webview2.mjs
+
+      - name: Compile webview.cpp
+        run: node scripts/compile-check.mjs

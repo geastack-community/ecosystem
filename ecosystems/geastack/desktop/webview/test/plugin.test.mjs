@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+import { carrier, declarationModules, hostConstructors, hostMembers, nativeIncludesForTarget, nativeTypes, webviewHeader } from '../plugin-tables.mjs'
+import { assertSupportedTarget } from '../target.mjs'
+
+const root = new URL('..', import.meta.url)
+const declaration = readFileSync(new URL('types/index.d.ts', root), 'utf8')
+const packageJson = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
+const pluginSource = readFileSync(new URL('geatsc-plugin.mjs', root), 'utf8')
+const header = readFileSync(new URL('native/include/geastack/webview/webview.h', root), 'utf8')
+const sources = {
+  'native/win32/webview.cpp': readFileSync(new URL('native/win32/webview.cpp', root), 'utf8'),
+  'native/macos/webview.mm': readFileSync(new URL('native/macos/webview.mm', root), 'utf8'),
+}
+
+const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\(([^)]*)\): void$/gm)].map(([, name, parameters]) => [name, parameters.trim() === '' ? 0 : parameters.split(',').length])
+
+test('registration accepts only Windows and macOS desktop targets', () => {
+  assert.equal(assertSupportedTarget(new Map([['gea.target', 'windows']])), 'windows')
+  assert.equal(assertSupportedTarget(new Map([['gea.target', 'macos']])), 'macos')
+  for (const target of ['ios', 'android', 'linux', 'web', 'esp32', 'rp2350', undefined]) {
+    const options = new Map()
+    if (target !== undefined) options.set('gea.target', target)
+    assert.throws(() => assertSupportedTarget(options), /supports only Windows and macOS desktop/)
+  }
+})
+
+test('falls back to the CLI build config when Core does not forward gea.target yet', () => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'webview-target-'))
+  const configPath = path.join(directory, 'gea-build-config.json')
+  try {
+    writeFileSync(configPath, JSON.stringify({ platform: 'windows' }))
+    assert.equal(assertSupportedTarget(new Map(), { GEA_BUILD_CONFIG_JSON: configPath }), 'windows')
+    writeFileSync(configPath, JSON.stringify({ platform: 'ios' }))
+    assert.throws(
+      () => assertSupportedTarget(new Map(), { GEA_BUILD_CONFIG_JSON: configPath }),
+      /supports only Windows and macOS desktop/,
+    )
+    writeFileSync(configPath, JSON.stringify({ platform: 'macos' }))
+    assert.throws(
+      () => assertSupportedTarget(new Map([['gea.target', 'ios']]), { GEA_BUILD_CONFIG_JSON: configPath }),
+      /does not match configured build target/,
+    )
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('every declared method has a host member with the same arity', () => {
+  assert.deepEqual(
+    declaredMethods.map(([name]) => name).sort(),
+    [...hostMembers.keys()].map((key) => key.slice(carrier.length + 1)).sort(),
+  )
+  for (const [name, arity] of declaredMethods) assert.equal(hostMembers.get(`${carrier}.${name}`).arity, arity, name)
+})
+
+test('the constructor takes exactly the declared parameter', () => {
+  assert.match(declaration, /constructor\(parentHandle: number\)/)
+  assert.equal(hostConstructors.get(carrier).arity, 1)
+})
+
+test('every rendered thunk is declared in the header and defined in every backend', () => {
+  const rendered = [hostConstructors.get(carrier).emit, ...[...hostMembers.values()].map((member) => member.emit)]
+  for (const text of rendered) {
+    const name = text.match(/gea::webview::(GeaWebView_\w+)/)[1]
+    assert.match(header, new RegExp(`\\b${name}\\(`), `${name} is not declared in webview.h`)
+    for (const [file, source] of Object.entries(sources)) {
+      assert.match(source, new RegExp(`\\b${name}\\(`), `${name} is not defined in ${file}`)
+    }
+  }
+})
+
+test('native include paths follow the configured target, not the build host', () => {
+  const windowsIncludes = nativeIncludesForTarget('windows')
+  const macosIncludes = nativeIncludesForTarget('macos')
+  assert.equal(windowsIncludes.get(carrier), webviewHeader)
+  assert.ok(macosIncludes.get(carrier).endsWith(webviewHeader))
+  assert.equal(path.isAbsolute(windowsIncludes.get(carrier)), false)
+  assert.equal(path.isAbsolute(macosIncludes.get(carrier)), false)
+  assert.throws(() => nativeIncludesForTarget('ios'), /Unsupported WebView target/)
+  assert.throws(() => nativeIncludesForTarget(''), /Unsupported WebView target/)
+})
+
+test('the claim tables agree with each other', () => {
+  assert.equal(nativeTypes.get('GeaWebView'), carrier)
+  assert.ok(declarationModules.has('@geastack-community/webview'))
+})
+
+test('the public native header rejects targets without a backend', () => {
+  assert.match(header, /#if !defined\(_WIN32\) && !defined\(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__\)/)
+  assert.match(header, /#error ["']@geastack-community\/webview supports only Windows and macOS targets["']/)
+})
+
+test('macOS navigation diagnostics never log the caller-provided URL', () => {
+  const logs = [...sources['native/macos/webview.mm'].matchAll(/NSLog\(([\s\S]*?)\);/g)]
+  assert.ok(logs.length > 0)
+  for (const [, statement] of logs) assert.doesNotMatch(statement, /url\.c_str\(\)/)
+})
+
+test('gea-native.json names files the package ships or fetches', () => {
+  const manifest = JSON.parse(readFileSync(new URL('gea-native.json', root), 'utf8'))
+  assert.deepEqual(manifest.windows.sources, ['native/win32/webview.cpp'])
+  assert.ok(manifest.windows.includeDirs.includes('native/include'))
+})
+
+test('the package advertises its compiler plugin for automatic discovery', () => {
+  assert.equal(packageJson.geatsc?.plugin, './geatsc-plugin.mjs')
+  assert.ok(packageJson.files.includes('target.mjs'))
+  assert.equal(packageJson.exports['./plugin']?.import, './geatsc-plugin.mjs')
+  assert.equal(packageJson.peerDependenciesMeta?.['@geastack/compiler']?.optional, true)
+  assert.match(pluginSource, /instantiate:\s*\(options\)\s*=>/)
+  assert.match(pluginSource, /const target = assertSupportedTarget\(options\)/)
+  assert.match(pluginSource, /nativeIncludes:\s*nativeIncludesForTarget\(target\)/)
+  assert.match(pluginSource, /generatedSupportIncludes:\s*\[relativeHeader\]/)
+  assert.match(pluginSource, /writeArtifacts:\s*\(outDir\)\s*=>\s*cpSync\(headers, outDir/)
+})
+
+test('generated native includes never contain an absolute build-machine path', () => {
+  const includes = [
+    ...nativeIncludesForTarget('windows').values(),
+    ...nativeIncludesForTarget('macos').values(),
+  ]
+  for (const include of includes) {
+    assert.equal(path.isAbsolute(include), false)
+    assert.ok(include.endsWith(webviewHeader))
+  }
+})

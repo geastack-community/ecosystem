@@ -1,0 +1,98 @@
+# @geastack-community/webview
+
+A web view for GeaStack desktop apps, lowered by a geatsc compiler plugin. Status:
+**alpha.** Windows (WebView2) and macOS (WKWebView) are verified by their CI
+end-to-end workflows.
+
+## Supported targets
+
+| GeaStack target | Status | Backend |
+| --- | --- | --- |
+| Windows desktop | Supported | WebView2 |
+| macOS desktop | Supported | WKWebView |
+| Linux desktop | Unsupported | — |
+| Web | Unsupported | — |
+| iOS / Android | Unsupported | — |
+| ESP32 / RP2350 | Unsupported | — |
+
+The compiler plugin checks the selected build target during plugin
+instantiation, before exposing the package's native declarations and
+capabilities. Core forwards the CLI-selected target as `gea.target`; for
+compatibility with older Core releases, the plugin can also read the CLI's
+generated `GEA_BUILD_CONFIG_JSON` handoff. Only Windows and macOS desktop
+targets are accepted; unsupported targets, conflicting target metadata and a
+missing target are rejected. This is intentionally based on the configured
+build target, not the machine running the build, so an iOS cross-build from
+macOS is rejected. The public C++ header retains a second compile-time guard
+as defense in depth. Do not add the package to cross-platform code that is
+compiled for unsupported targets.
+
+The plugin also selects its native header include path from that same target:
+Windows uses the include directory supplied by `gea-native.json`, while macOS
+uses a package-header path relative to the app root. This mapping is independent
+of `process.platform`, so a cross-build uses the destination platform's include
+layout rather than the build machine's layout.
+
+```ts
+import { mainWindowHandle } from '@geastack/windows/Controls'
+import { GeaWebView } from '@geastack-community/webview'
+
+const view = new GeaWebView(mainWindowHandle())
+view.setFrame(0, 40, 800, 560)
+view.navigate('https://example.com')
+// ...
+view.destroy()
+```
+
+The package advertises its plugin through `geatsc.plugin` metadata. The E2E
+apps currently declare the same entry through `gea.compilerPlugins` because the
+compiler's dependency discovery does not yet collect this declaration-only
+community package automatically. This uses the template's supported explicit
+app-level loading mechanism and avoids the environment-variable override.
+
+`parentHandle` is platform-specific: Windows expects the HWND of the hosting
+window (`mainWindowHandle()` or a `WinView`'s `handle`); macOS currently
+accepts `0` to use the app's own window.
+
+`setFrame` uses physical pixels relative to the parent's client area, with a
+top-left origin on both platforms. The macOS backend converts those pixel
+coordinates to AppKit points using the hosting window's backing scale factor.
+
+## macOS
+
+The macOS target has no hook for a dependency to add native sources, so the app
+lists the implementation file itself:
+
+```json
+{
+  "gea": {
+    "nativeSources": ["node_modules/@geastack-community/webview/native/macos/webview.mm"]
+  }
+}
+```
+
+WebKit is loaded at run time; nothing has to be added to the link line.
+
+## How it works
+
+- `types/index.d.ts` is what the checker types a program against.
+- `geatsc-plugin.mjs` states, as data, that `GeaWebView` is a native handle and
+  what each member renders to (`gea::webview::GeaWebView_*` thunks).
+- `native/win32/webview.cpp` defines the thunks on top of WebView2.
+- `native/macos/webview.mm` defines the same contract on top of WKWebView.
+- `gea-native.json` makes the Windows target compile the Windows source, add
+  the WebView2 headers, link `WebView2Loader.dll.lib` and copy
+  `WebView2Loader.dll` beside the executable.
+- The compiler plugin copies the public C++ header into the generated output
+  directory so generated includes remain relative and relocatable.
+
+## Build requirements
+
+Run `npm run fetch` once (it downloads the WebView2 SDK into `third_party/`).
+The WebView2 Runtime must be installed on the machine that runs the app.
+
+## Limits
+
+- All calls must be made on the UI thread that owns the parent window.
+- The API currently exposes navigation, positioning and destruction only; script
+  execution, messaging and navigation events are not implemented yet.
