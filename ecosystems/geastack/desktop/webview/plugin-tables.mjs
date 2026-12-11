@@ -10,10 +10,6 @@ const ns = 'gea::webview'
 
 export const nativeTypes = new Map([['GeaWebView', carrier]])
 
-// Windows adds native/include to the include path through gea-native.json. The
-// macOS build exposes the app root, so express the package header relative to
-// that root. Select this layout from the configured target, never the build host:
-// cross-compilation must produce the same include path as a native build.
 export function nativeIncludesForTarget(target) {
   if (target === 'windows') return new Map([[carrier, webviewHeader]])
   if (target === 'macos') {
@@ -26,15 +22,27 @@ export function nativeIncludesForTarget(target) {
   throw new Error(`Unsupported WebView target for native includes: ${target || 'missing'}`)
 }
 
-// `new GeaWebView(parent)`: the thunk returns the handle-table entry as a double.
 export const hostConstructors = new Map([
   [carrier, { emit: `${carrier}(static_cast<double>(${ns}::GeaWebView_create({arg0})))`, arity: 1 }],
 ])
 
-const method = (name, arity) => [
+const method = (name, arity, emit = null) => [
   `${carrier}.${name}`,
-  { kind: 'method', emit: `${ns}::GeaWebView_${name}({receiver}${Array.from({ length: arity }, (_, index) => `, {arg${index}}`).join('')})`, arity },
+  {
+    kind: 'method',
+    emit: emit ?? `${ns}::GeaWebView_${name}({receiver}${Array.from({ length: arity }, (_, index) => `, {arg${index}}`).join('')})`,
+    arity,
+  },
 ]
 
-export const hostMembers = new Map([method('navigate', 1), method('setFrame', 4), method('destroy', 0)])
+export const hostMembers = new Map([
+  method('navigate', 1),
+  method('setFrame', 4),
+  method('allowOrigin', 1),
+  method('clearAllowedOrigins', 0),
+  method('onMessage', 1, `${ns}::GeaWebView_onMessage({receiver}, std::function<void(std::string)>({arg0}))`),
+  method('removeMessageHandler', 0),
+  method('postMessage', 1),
+  method('destroy', 0),
+])
 export const declarationModules = new Set(['@geastack-community/webview'])
