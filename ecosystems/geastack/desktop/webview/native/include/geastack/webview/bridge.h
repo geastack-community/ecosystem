@@ -67,6 +67,6 @@ inline constexpr char injectedScript[] = R"GEA(
     window.chrome.webview.addEventListener('message', (event) => receive(event.data));
   }
 })();
-)GE";
+)GEA";
 
 }  // namespace gea::webview::bridge
