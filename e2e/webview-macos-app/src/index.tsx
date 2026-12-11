@@ -16,7 +16,7 @@ export class App extends ReactiveComponent {
         if (envelope.version !== 1 || envelope.payload?.type !== 'page-ready') return
         webview.postMessage(JSON.stringify({ type: 'host-ack' }))
       } catch (error) {
-        console.error('Invalid WebView bridge message:', error)
+        console.error('Invalid WebView bridge message: ' + String(error))
       }
     })
     webview.navigate(BRIDGE_TEST_URL)
