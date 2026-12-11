@@ -130,6 +130,7 @@ test('generated native includes never contain an absolute build-machine path', (
 })
 
 test('the public messaging API is registered in the native host table', () => {
+  const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
   for (const name of ['allowOrigin', 'clearAllowedOrigins', 'onMessage', 'removeMessageHandler', 'postMessage']) {
     assert.ok(hostMembers.has(`${carrier}.${name}`), `missing host member: ${name}`)
   }
@@ -149,9 +150,9 @@ test('bridge origins are deny-by-default and message handlers are removed on des
   assert.match(bridge, /version: 1/)
   assert.match(bridge, /1048576/)
   assert.match(sources['native/win32/webview.cpp'], /envelopePrefix/)
-  assert.match(sources['native/win32/webview.cpp'], /encoded\\.size\\(\\) <= 1024 \\* 1024/)
+  assert.ok(sources['native/win32/webview.cpp'].includes('encoded.size() <= 1024 * 1024'))
   assert.match(sources['native/macos/webview.mm'], /integerValue] != 1/)
-  assert.match(sources['native/macos/webview.mm'], /json\\.size\\(\\) <= 1024 \\* 1024/)
+  assert.ok(sources['native/macos/webview.mm'].includes('json.size() <= 1024 * 1024'))
   assert.match(sources['native/win32/webview.cpp'], /allowedOrigins\.count\(origin\) != 0/)
   assert.match(sources['native/macos/webview.mm'], /allowedOrigins\.count\(origin\) != 0/)
   assert.match(sources['native/win32/webview.cpp'], /remove_WebMessageReceived/)
