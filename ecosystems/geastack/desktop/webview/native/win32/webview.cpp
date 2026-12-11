@@ -2,6 +2,7 @@
 // called on the UI thread that owns the parent window (WebView2 is STA).
 
 #include "geastack/webview/webview.h"
+#include "geastack/webview/bridge.h"
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -15,6 +16,7 @@
 #include <cwchar>
 #include <memory>
 #include <set>
+#include <functional>
 #include <string>
 
 #include "WebView2.h"
@@ -36,6 +38,11 @@ struct Instance {
   RECT bounds{0, 0, 0, 0};
   std::wstring pendingUrl;  // a copy: the caller's string is gone by the time we are ready
   bool hasPendingUrl = false;
+  bool bridgeReady = false;
+  EventRegistrationToken messageToken{};
+  bool hasMessageToken = false;
+  std::set<std::string> allowedOrigins;
+  std::function<void(std::string)> messageHandler;
 };
 
 using InstancePtr = std::shared_ptr<Instance>;
@@ -70,6 +77,29 @@ HWND findHostWindow(HWND parent) {
 // front of the control, so the control is raised above its siblings.
 void raise(const Instance &instance) {
   if (instance.host) SetWindowPos(instance.host, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+
+std::string toUtf8(const wchar_t *value) {
+  if (!value) return {};
+  const int size = WideCharToMultiByte(CP_UTF8, 0, value, -1, nullptr, 0, nullptr, nullptr);
+  if (size <= 1) return {};
+  std::string result(static_cast<std::size_t>(size - 1), '\\0');
+  WideCharToMultiByte(CP_UTF8, 0, value, -1, result.data(), size, nullptr, nullptr);
+  return result;
+}
+
+std::wstring bridgeScriptWide() {
+  const int size = MultiByteToWideChar(CP_UTF8, 0, bridge::injectedScript, -1, nullptr, 0);
+  if (size <= 1) return {};
+  std::wstring result(static_cast<std::size_t>(size - 1), L'\\0');
+  MultiByteToWideChar(CP_UTF8, 0, bridge::injectedScript, -1, result.data(), size);
+  return result;
+}
+
+bool originAllowed(const Instance &instance, const std::wstring &url) {
+  const std::string origin = bridge::originOf(toUtf8(url.c_str()));
+  return !origin.empty() && instance.allowedOrigins.count(origin) != 0;
 }
 
 LONG toPixel(double value) { return static_cast<LONG>(std::lround(value)); }
@@ -157,12 +187,45 @@ double GeaWebView_create(double parentHandle) {
                       }
 
                       raise(*instance);
-                      instance->state = State::Ready;
-                      if (instance->hasPendingUrl) {
-                        const HRESULT navigationResult = instance->webview->Navigate(instance->pendingUrl.c_str());
-                        instance->hasPendingUrl = false;
-                        if (FAILED(navigationResult)) instance->state = State::Failed;
+                      const HRESULT messageResult = instance->webview->add_WebMessageReceived(
+                          Callback<ICoreWebView2WebMessageReceivedEventHandler>(
+                              [instance](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *args) -> HRESULT {
+                                if (instance->state != State::Ready || !args || !instance->messageHandler) return S_OK;
+                                LPWSTR source = nullptr;
+                                LPWSTR json = nullptr;
+                                args->get_Source(&source);
+                                args->get_WebMessageAsJson(&json);
+                                const bool allowed = source && originAllowed(*instance, source);
+                                if (allowed && json) instance->messageHandler(toUtf8(json));
+                                CoTaskMemFree(source);
+                                CoTaskMemFree(json);
+                                return S_OK;
+                              }).Get(), &instance->messageToken);
+                      if (FAILED(messageResult)) {
+                        controller->Close();
+                        instance->webview.Reset();
+                        instance->controller.Reset();
+                        instance->state = State::Failed;
+                        return S_OK;
                       }
+                      instance->hasMessageToken = true;
+                      instance->state = State::Ready;
+                      const std::wstring script = bridgeScriptWide();
+                      const HRESULT scriptResult = instance->webview->AddScriptToExecuteOnDocumentCreated(
+                          script.c_str(),
+                          Callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>(
+                              [instance](HRESULT result, LPCWSTR) -> HRESULT {
+                                if (instance->state != State::Ready) return S_OK;
+                                if (FAILED(result)) { instance->state = State::Failed; return S_OK; }
+                                instance->bridgeReady = true;
+                                if (instance->hasPendingUrl) {
+                                  const HRESULT navigationResult = instance->webview->Navigate(instance->pendingUrl.c_str());
+                                  instance->hasPendingUrl = false;
+                                  if (FAILED(navigationResult)) instance->state = State::Failed;
+                                }
+                                return S_OK;
+                              }).Get());
+                      if (FAILED(scriptResult)) instance->state = State::Failed;
                       return S_OK;
                     })
                     .Get());
@@ -179,9 +242,9 @@ void GeaWebView_navigate(GeaWebView self, std::string url) {
   InstancePtr instance = lookup(self);
   if (!instance) return;
   const std::wstring wide = gea::windows::text::toWide(url);
-  if (instance->state == State::Ready && instance->webview) {
+  if (instance->state == State::Ready && instance->webview && instance->bridgeReady) {
     if (FAILED(instance->webview->Navigate(wide.c_str()))) instance->state = State::Failed;
-  } else if (instance->state == State::Creating) {
+  } else if (instance->state == State::Creating || (instance->state == State::Ready && !instance->bridgeReady)) {
     instance->pendingUrl = wide;
     instance->hasPendingUrl = true;
   }
@@ -199,11 +262,49 @@ void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, doub
   }
 }
 
+
+void GeaWebView_allowOrigin(GeaWebView self, std::string origin) {
+  InstancePtr instance = lookup(self);
+  if (!instance) return;
+  const std::string normalized = bridge::configuredOrigin(origin);
+  if (!normalized.empty()) instance->allowedOrigins.insert(normalized);
+}
+
+void GeaWebView_clearAllowedOrigins(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance) instance->allowedOrigins.clear();
+}
+
+void GeaWebView_onMessage(GeaWebView self, std::function<void(std::string)> callback) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->state != State::Closed) instance->messageHandler = std::move(callback);
+}
+
+void GeaWebView_removeMessageHandler(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance) instance->messageHandler = nullptr;
+}
+
+void GeaWebView_postMessage(GeaWebView self, std::string json) {
+  InstancePtr instance = lookup(self);
+  if (!instance || instance->state != State::Ready || !instance->bridgeReady || !instance->webview) return;
+  LPWSTR source = nullptr;
+  if (FAILED(instance->webview->get_Source(&source)) || !source) return;
+  const bool allowed = originAllowed(*instance, source);
+  CoTaskMemFree(source);
+  if (!allowed) return;
+  const std::wstring wide = gea::windows::text::toWide(json);
+  if (FAILED(instance->webview->PostWebMessageAsJson(wide.c_str()))) return;
+}
+
 void GeaWebView_destroy(GeaWebView self) {
   InstancePtr instance = lookup(self);
   if (!instance) return;
   instance->state = State::Closed;
   if (instance->host) claimedHosts().erase(instance->host);
+  instance->messageHandler = nullptr;
+  if (instance->webview && instance->hasMessageToken) instance->webview->remove_WebMessageReceived(instance->messageToken);
+  instance->hasMessageToken = false;
   if (instance->controller) instance->controller->Close();
   instance->webview.Reset();
   instance->controller.Reset();
