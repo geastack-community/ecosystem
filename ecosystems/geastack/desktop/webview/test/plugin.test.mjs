@@ -16,7 +16,7 @@ const sources = {
   'native/macos/webview.mm': readFileSync(new URL('native/macos/webview.mm', root), 'utf8'),
 }
 
-const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\(([^)]*)\): void$/gm)].map(([, name, parameters]) => [name, parameters.trim() === '' ? 0 : parameters.split(',').length])
+const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): void$/gm)].map(([, name, parameters]) => [name, parameters.trim() === '' ? 0 : parameters.split(',').length])
 
 test('registration accepts only Windows and macOS desktop targets', () => {
   assert.equal(assertSupportedTarget(new Map([['gea.target', 'windows']])), 'windows')
