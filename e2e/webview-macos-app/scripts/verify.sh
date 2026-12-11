@@ -27,7 +27,7 @@ trap cleanup EXIT
 
 server_ready=0
 for _ in $(seq 1 40); do
-  if curl --silent --fail http://127.0.0.1:43127/result >/dev/null; then server_ready=1; break; fi
+  if curl --silent --fail http://127.0.0.1:43127/result >/dev/null && curl --silent --fail http://127.0.0.1:43128/untrusted >/dev/null; then server_ready=1; break; fi
   sleep 0.25
 done
 if [ "$server_ready" -ne 1 ]; then
