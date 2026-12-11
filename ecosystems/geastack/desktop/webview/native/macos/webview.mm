@@ -182,6 +182,22 @@ NSURL *makeURL(const std::string &text) {
 
 }  // namespace
 
+void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) {
+  runOnMain([&] {
+    std::shared_ptr<Instance> instance;
+    {
+      std::lock_guard<std::mutex> lock(tableMutex());
+      auto found = views().find(static_cast<std::uint64_t>(handle));
+      if (found == views().end()) return;
+      instance = found->second;
+    }
+    if (!message || !message.frameInfo.isMainFrame || !instance->messageHandler ||
+        !originAllowed(*instance, message.frameInfo.request.URL)) return;
+    const std::string json = jsonText(message.body);
+    if (!json.empty()) instance->messageHandler(json);
+  });
+}
+
 double GeaWebView_create(double parentHandle) {
   if (!ensureWebKit()) return 0;
   double handle = 0;
@@ -194,7 +210,7 @@ double GeaWebView_create(double parentHandle) {
     WKWebViewConfiguration *configuration = [[configurationClass alloc] init];
     WKUserContentController *contentController = [[WKUserContentController alloc] init];
     GeaWebViewScriptHandler *handler = [[GeaWebViewScriptHandler alloc] init];
-    handler.handle = nextHandle();
+    handler.handle = nextHandle()++;
     [contentController addScriptMessageHandler:handler name:@"geastack"];
     NSString *scriptText = [NSString stringWithUTF8String:bridge::injectedScript];
     WKUserScript *userScript = [[WKUserScript alloc] initWithSource:scriptText
