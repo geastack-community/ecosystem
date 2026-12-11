@@ -69,9 +69,17 @@ $exe = Get-ChildItem -Path 'dist/windows' -Recurse -Filter '*.exe' |
   Where-Object { $_.FullName -notmatch '[\\/]build[\\/]' } | Select-Object -First 1
 if (-not $exe) { throw 'no executable found under dist/windows' }
 Write-Host "Starting $($exe.FullName)"
-$process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+$serverScript = (Resolve-Path (Join-Path (Get-Location) '../webview-bridge-server.mjs')).Path
+$server = Start-Process -FilePath 'node' -ArgumentList @($serverScript) -WorkingDirectory (Get-Location).Path -PassThru -WindowStyle Hidden
+$process = $null
 
 try {
+  $serverReady = $false
+  for ($i = 0; $i -lt 40; $i++) {
+    try { Invoke-RestMethod 'http://127.0.0.1:43127/result' -TimeoutSec 1 | Out-Null; $serverReady = $true; break } catch { Start-Sleep -Milliseconds 250 }
+  }
+  if (-not $serverReady) { throw 'the loopback bridge test server did not start' }
+  $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
   $deadline = (Get-Date).AddSeconds($StartTimeoutSeconds)
   while ((Get-Date) -lt $deadline -and -not $process.HasExited) {
     $process.Refresh()
@@ -120,7 +128,16 @@ try {
   Write-Host "Centre colour: R=$r G=$g B=$b"
   if ($r -lt 200 -or $g -gt 60 -or $b -gt 60) { throw "the window centre is not red (R=$r G=$g B=$b)" }
 
-  Write-Host 'OK: the WebView2 control exists and shows the red page.'
+  $bridgeDeadline = (Get-Date).AddSeconds(15)
+  $bridgeResult = $null
+  while ((Get-Date) -lt $bridgeDeadline) {
+    try { $bridgeResult = Invoke-RestMethod 'http://127.0.0.1:43127/result' -TimeoutSec 2 } catch { }
+    if ($bridgeResult.status -eq 'passed' -or $bridgeResult.status -eq 'failed') { break }
+    Start-Sleep -Milliseconds 500
+  }
+  if ($bridgeResult.status -ne 'passed') { throw "JavaScript/native bridge round trip failed: $($bridgeResult | ConvertTo-Json -Compress)" }
+  Write-Host "Bridge round trip: $($bridgeResult.detail)"
+  Write-Host 'OK: the WebView2 control rendered and completed the JavaScript/native round trip.'
 }
 catch {
   Write-Host "FAILED: $_"
@@ -128,5 +145,6 @@ catch {
   exit 1
 }
 finally {
-  if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+  if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+  if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }
 }
