@@ -18,6 +18,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <unordered_map>
 
 #include "../include/geastack/webview/webview.h"
@@ -112,22 +113,6 @@ std::string jsonText(id value) {
                                                     error:&error];
   if (!data || error) return {};
   return std::string(static_cast<const char *>(data.bytes), data.length);
-}
-
-void dispatchScriptMessage(unsigned long long rawHandle, WKScriptMessage *message) {
-  runOnMain([&] {
-    std::shared_ptr<Instance> instance;
-    {
-      std::lock_guard<std::mutex> lock(tableMutex());
-      auto found = views().find(static_cast<std::uint64_t>(rawHandle));
-      if (found == views().end()) return;
-      instance = found->second;
-    }
-    if (!message || !message.frameInfo.isMainFrame || !instance->messageHandler ||
-        !originAllowed(*instance, message.frameInfo.securityOrigin ? message.frameInfo.request.URL : nil)) return;
-    const std::string json = jsonText(message.body);
-    if (!json.empty()) instance->messageHandler(json);
-  });
 }
 
 // 0 -> the app's own window (key, then main, then the first one);
