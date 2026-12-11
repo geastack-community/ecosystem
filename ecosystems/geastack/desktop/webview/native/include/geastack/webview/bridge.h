@@ -45,13 +45,19 @@ inline std::string configuredOrigin(const std::string &value) {
 inline constexpr char injectedScript[] = R"GEA(
 (() => {
   const send = (value) => {
+    const encoded = JSON.stringify({ version: 1, payload: value });
+    if (typeof encoded !== 'string') throw new TypeError('WebView messages must be JSON serializable');
+    if (new TextEncoder().encode(encoded).length > 1048576) {
+      throw new RangeError('WebView messages are limited to 1 MiB');
+    }
+    const envelope = JSON.parse(encoded);
     if (window.chrome && window.chrome.webview) {
-      window.chrome.webview.postMessage({ version: 1, payload: value });
+      window.chrome.webview.postMessage(envelope);
       return;
     }
     const handler = window.webkit && window.webkit.messageHandlers &&
       window.webkit.messageHandlers.geastack;
-    if (handler) handler.postMessage({ version: 1, payload: value });
+    if (handler) handler.postMessage(envelope);
   };
   if (!Object.prototype.hasOwnProperty.call(window, 'geastack')) {
     Object.defineProperty(window, 'geastack', {
