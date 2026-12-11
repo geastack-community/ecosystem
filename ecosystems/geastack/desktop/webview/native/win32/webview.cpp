@@ -84,16 +84,18 @@ std::string toUtf8(const wchar_t *value) {
   if (!value) return {};
   const int size = WideCharToMultiByte(CP_UTF8, 0, value, -1, nullptr, 0, nullptr, nullptr);
   if (size <= 1) return {};
-  std::string result(static_cast<std::size_t>(size - 1), '\\0');
+  std::string result(static_cast<std::size_t>(size), '\0');
   WideCharToMultiByte(CP_UTF8, 0, value, -1, result.data(), size, nullptr, nullptr);
+  result.pop_back();
   return result;
 }
 
 std::wstring bridgeScriptWide() {
   const int size = MultiByteToWideChar(CP_UTF8, 0, bridge::injectedScript, -1, nullptr, 0);
   if (size <= 1) return {};
-  std::wstring result(static_cast<std::size_t>(size - 1), L'\\0');
+  std::wstring result(static_cast<std::size_t>(size), L'\0');
   MultiByteToWideChar(CP_UTF8, 0, bridge::injectedScript, -1, result.data(), size);
+  result.pop_back();
   return result;
 }
 
