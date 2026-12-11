@@ -178,8 +178,12 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
     }
     if (!message || !instance->messageHandler ||
         !originAllowed(*instance, message.frameInfo.request.URL)) return;
-    const std::string json = jsonText(message.body);
-    if (!json.empty()) instance->messageHandler(json);
+    if (![message.body isKindOfClass:[NSDictionary class]]) return;
+    NSDictionary *envelope = (NSDictionary *)message.body;
+    if (![envelope[@"version"] isKindOfClass:[NSNumber class]] ||
+        [envelope[@"version"] integerValue] != 1) return;
+    const std::string json = jsonText(envelope);
+    if (!json.empty() && json.size() <= 1024 * 1024) instance->messageHandler(json);
   });
 }
 
@@ -310,16 +314,17 @@ void GeaWebView_removeMessageHandler(GeaWebView self) {
 void GeaWebView_postMessage(GeaWebView self, std::string json) {
   runOnMain([&] {
     auto instance = lookup(self);
-    if (!instance || !instance->view || !originAllowed(*instance, instance->view.URL)) return;
+    if (!instance || !instance->view || !originAllowed(*instance, instance->view.URL) ||
+        json.empty() || json.size() > 1024 * 1024) return;
     NSData *data = [NSData dataWithBytes:json.data() length:json.size()];
     NSError *error = nil;
     id value = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:&error];
     if (!value || error) return;
-    std::string encoded = jsonText(value);
-    if (encoded.empty()) return;
+    NSDictionary *envelope = @{ @"version": @1, @"payload": value };
+    std::string encoded = jsonText(envelope);
+    if (encoded.empty() || encoded.size() > 1024 * 1024) return;
     NSString *literal = [[NSString alloc] initWithBytes:encoded.data() length:encoded.size() encoding:NSUTF8StringEncoding];
-    NSString *source = [NSString stringWithFormat:
-      @"window.dispatchEvent(new CustomEvent('geastack-message',{detail:%@}));", literal];
+    NSString *source = [NSString stringWithFormat:@"window.__geaReceiveMessage(%@);", literal];
     [instance->view evaluateJavaScript:source completionHandler:nil];
   });
 }
