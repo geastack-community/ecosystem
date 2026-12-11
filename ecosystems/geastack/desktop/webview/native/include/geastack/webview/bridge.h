@@ -46,12 +46,12 @@ inline constexpr char injectedScript[] = R"GEA(
 (() => {
   const send = (value) => {
     if (window.chrome && window.chrome.webview) {
-      window.chrome.webview.postMessage(value);
+      window.chrome.webview.postMessage({ version: 1, payload: value });
       return;
     }
     const handler = window.webkit && window.webkit.messageHandlers &&
       window.webkit.messageHandlers.geastack;
-    if (handler) handler.postMessage(value);
+    if (handler) handler.postMessage({ version: 1, payload: value });
   };
   if (!Object.prototype.hasOwnProperty.call(window, 'geastack')) {
     Object.defineProperty(window, 'geastack', {
@@ -60,9 +60,13 @@ inline constexpr char injectedScript[] = R"GEA(
       value: Object.freeze({ postMessage: send })
     });
   }
-  const receive = (value) => window.dispatchEvent(
-    new CustomEvent('geastack-message', { detail: value })
-  );
+  const receive = (envelope) => {
+    if (!envelope || envelope.version !== 1) return;
+    window.dispatchEvent(new CustomEvent('geastack-message', { detail: envelope.payload }));
+  };
+  Object.defineProperty(window, '__geaReceiveMessage', {
+    configurable: false, enumerable: false, value: receive
+  });
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener('message', (event) => receive(event.data));
   }
