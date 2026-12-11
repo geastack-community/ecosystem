@@ -1,0 +1,72 @@
+#pragma once
+
+#include <set>
+#include <string>
+
+namespace gea::webview::bridge {
+
+// Return the serialized origin (scheme + authority), or an empty string for
+// malformed URLs. Paths, queries and fragments are intentionally excluded.
+inline std::string originOf(const std::string &url) {
+  const auto separator = url.find("://");
+  if (separator == std::string::npos || separator == 0) return {};
+  std::string scheme = url.substr(0, separator);
+  for (char &character : scheme) {
+    if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+  }
+  if (scheme != "http" && scheme != "https") return {};
+  const auto start = separator + 3;
+  const auto end = url.find_first_of("/?#", start);
+  std::string authority = url.substr(start, end == std::string::npos ? std::string::npos : end - start);
+  if (authority.empty() || authority.find('@') != std::string::npos) return {};
+  for (char &character : authority) {
+    if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+  }
+  if (scheme == "http" && authority.size() > 3 && authority.compare(authority.size() - 3, 3, ":80") == 0) {
+    authority.resize(authority.size() - 3);
+  }
+  if (scheme == "https" && authority.size() > 4 && authority.compare(authority.size() - 4, 4, ":443") == 0) {
+    authority.resize(authority.size() - 4);
+  }
+  return authority.empty() ? std::string{} : scheme + "://" + authority;
+}
+
+// Configuration accepts an origin, not an arbitrary URL. Requiring no path
+// (apart from '/') prevents callers from believing this is a path-level ACL.
+inline std::string configuredOrigin(const std::string &value) {
+  const auto origin = originOf(value);
+  if (origin.empty()) return {};
+  const auto separator = value.find("://");
+  const auto start = value.find_first_of("/?#", separator + 3);
+  if (start == std::string::npos) return origin;
+  return value.substr(start) == "/" ? origin : std::string{};
+}
+
+inline constexpr char injectedScript[] = R"GEA(
+(() => {
+  const send = (value) => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(value);
+      return;
+    }
+    const handler = window.webkit && window.webkit.messageHandlers &&
+      window.webkit.messageHandlers.geastack;
+    if (handler) handler.postMessage(value);
+  };
+  if (!Object.prototype.hasOwnProperty.call(window, 'geastack')) {
+    Object.defineProperty(window, 'geastack', {
+      configurable: false,
+      enumerable: false,
+      value: Object.freeze({ postMessage: send })
+    });
+  }
+  const receive = (value) => window.dispatchEvent(
+    new CustomEvent('geastack-message', { detail: value })
+  );
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', (event) => receive(event.data));
+  }
+})();
+)GE";
+
+}  // namespace gea::webview::bridge
