@@ -89,9 +89,15 @@ The native callback receives a JSON envelope (`{"version":1,"payload":...}`) as 
 documents whose exact HTTP(S) origin is in the allowlist; this includes frames
 served from an explicitly trusted origin. `allowOrigin` accepts an origin (for example,
 `https://app.example.com`), not a URL with a path. The allowlist is per
-WebView and starts empty. Call `clearAllowedOrigins()` to revoke all origins,
-and `removeMessageHandler()` to unregister the native callback. Do not treat
-the bridge as a substitute for validating message types and payloads.
+WebView and starts empty. The page bridge is injected at document start; on
+Windows, initial navigation is deferred until WebView2 confirms that the bridge
+script has been registered. Register `onMessage()` before navigating so the
+first page message has a handler. Messages are not queued while no native
+handler is registered, after `removeMessageHandler()`, or after destruction.
+Call `clearAllowedOrigins()` to revoke all origins, and
+`removeMessageHandler()` to unregister the native callback. Destroying the
+WebView also unregisters the platform message handler. Do not treat the bridge
+as a substitute for validating message types and payloads.
 
 ## macOS
 
