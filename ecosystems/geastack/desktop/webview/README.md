@@ -83,7 +83,7 @@ window.addEventListener('geastack-message', (event) => {
 })
 ```
 
-The native callback receives JSON text. The bridge accepts messages from
+The native callback receives a JSON envelope (`{"version":1,"payload":...}`) as text; parse it and check the version before using its payload. Host-to-page `postMessage` accepts JSON text for the payload, and the page receives the unwrapped payload in `event.detail`. Messages are limited to 1 MiB and must be JSON-serializable. The bridge accepts messages from
 documents whose exact HTTP(S) origin is in the allowlist; this includes frames
 served from an explicitly trusted origin. `allowOrigin` accepts an origin (for example,
 `https://app.example.com`), not a URL with a path. The allowlist is per
