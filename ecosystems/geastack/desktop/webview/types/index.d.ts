@@ -15,6 +15,25 @@ export declare class GeaWebView {
   navigate(url: string): void
   /** Positions the control inside its parent's client area, in the parent's pixels. */
   setFrame(x: number, y: number, width: number, height: number): void
+  /**
+   * Allow the exact HTTP(S) origin to use the bridge. The default allowlist is
+   * empty. Pass an origin such as `https://example.com`, not a page URL.
+   */
+  allowOrigin(origin: string): void
+  /** Remove every origin previously allowed for this WebView. */
+  clearAllowedOrigins(): void
+  /**
+   * Register the Web-to-host message handler. The callback receives the
+   * message as JSON text. Calling this again replaces the previous handler.
+   */
+  onMessage(callback: (json: string) => void): void
+  /** Remove the currently registered message handler. */
+  removeMessageHandler(): void
+  /**
+   * Send JSON text to the currently loaded page. The page receives a
+   * `geastack-message` CustomEvent whose `detail` is the parsed JSON value.
+   */
+  postMessage(json: string): void
   /** Closes the control. Safe to call more than once. */
   destroy(): void
 }
