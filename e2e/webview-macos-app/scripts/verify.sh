@@ -17,6 +17,24 @@ echo "executable: $exe"
 
 count() { pgrep -f "com.apple.WebKit.WebContent" | wc -l | tr -d ' '; }
 before=$(count)
+node ../webview-bridge-server.mjs > artifacts/bridge-server.log 2>&1 &
+server_pid=$!
+cleanup() {
+  pkill -f "$exe" 2>/dev/null || true
+  kill "$server_pid" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+server_ready=0
+for _ in $(seq 1 40); do
+  if curl --silent --fail http://127.0.0.1:43127/result >/dev/null; then server_ready=1; break; fi
+  sleep 0.25
+done
+if [ "$server_ready" -ne 1 ]; then
+  echo "FAILED: loopback bridge test server did not start"
+  cat artifacts/bridge-server.log
+  exit 1
+fi
 
 open -n "$app"
 sleep 15
@@ -35,6 +53,18 @@ ps aux | grep -i -E "WebKit|$(basename "$exe")" | grep -v grep > artifacts/proce
 cat artifacts/processes.txt
 screencapture -x artifacts/screen.png 2> artifacts/screencapture.err || true
 
+bridge_result=""
+for _ in $(seq 1 30); do
+  bridge_result=$(curl --silent --fail http://127.0.0.1:43127/result || true)
+  case "$bridge_result" in *'"status":"passed"'*) break ;; *'"status":"failed"'*) break ;; esac
+  sleep 0.5
+done
+echo "Bridge result: $bridge_result"
+if ! printf '%s' "$bridge_result" | grep -q '"status":"passed"'; then
+  echo "FAILED: JavaScript/native bridge round trip did not complete successfully"
+  fail=1
+fi
+
 if [ "$after" -le "$before" ]; then
   echo "FAILED: the app did not start a WebKit content process, so no WKWebView was created"
   fail=1
@@ -50,6 +80,5 @@ else
   fail=1
 fi
 
-pkill -f "$exe" || true
-[ "$fail" -eq 0 ] && echo "OK: a WKWebView was created and rendered the red test page."
+[ "$fail" -eq 0 ] && echo "OK: a WKWebView rendered the test page and completed the JavaScript/native round trip."
 exit $fail
