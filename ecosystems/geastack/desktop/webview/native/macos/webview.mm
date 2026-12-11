@@ -176,7 +176,7 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
       if (found == views().end()) return;
       instance = found->second;
     }
-    if (!message || !message.frameInfo.isMainFrame || !instance->messageHandler ||
+    if (!message || !instance->messageHandler ||
         !originAllowed(*instance, message.frameInfo.request.URL)) return;
     const std::string json = jsonText(message.body);
     if (!json.empty()) instance->messageHandler(json);
@@ -192,17 +192,20 @@ double GeaWebView_create(double parentHandle) {
     Class viewClass = NSClassFromString(@"WKWebView");
     if (!parent || !configurationClass || !viewClass) return;
 
-    WKWebViewConfiguration *configuration = [[configurationClass alloc] init];
-    WKUserContentController *contentController = [[WKUserContentController alloc] init];
+    Class contentControllerClass = NSClassFromString(@"WKUserContentController");
+    Class userScriptClass = NSClassFromString(@"WKUserScript");
+    if (!configurationClass || !contentControllerClass || !userScriptClass) return;
+    id configuration = [[configurationClass alloc] init];
+    id contentController = [[contentControllerClass alloc] init];
     GeaWebViewScriptHandler *handler = [[GeaWebViewScriptHandler alloc] init];
     handler.handle = nextHandle()++;
     [contentController addScriptMessageHandler:handler name:@"geastack"];
     NSString *scriptText = [NSString stringWithUTF8String:bridge::injectedScript];
-    WKUserScript *userScript = [[WKUserScript alloc] initWithSource:scriptText
-                                                      injectionTime:WKUserScriptInjectionTimeAtDocumentStart
-                                                   forMainFrameOnly:YES];
+    id userScript = [[userScriptClass alloc] initWithSource:scriptText
+                                              injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+                                           forMainFrameOnly:NO];
     [contentController addUserScript:userScript];
-    configuration.userContentController = contentController;
+    [configuration setUserContentController:contentController];
     WKWebView *view = [[viewClass alloc] initWithFrame:parent.bounds configuration:configuration];
     // Gea's host view is layer-backed; keep the native WebView above its
     // drawing surface and any subsequently-added host subviews.
