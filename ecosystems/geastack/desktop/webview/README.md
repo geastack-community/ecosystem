@@ -66,7 +66,9 @@ each trusted HTTP(S) origin explicitly:
 ```ts
 view.allowOrigin('https://app.example.com')
 view.onMessage((json) => {
-  const message = JSON.parse(json)
+  const envelope = JSON.parse(json)
+  if (envelope.version !== 1) return
+  const message = envelope.payload
   // Validate the message type and payload before acting on it.
 })
 view.postMessage(JSON.stringify({ type: 'app-ready' }))
