@@ -115,6 +115,14 @@ test('the public native header rejects targets without a backend', () => {
   assert.match(header, /#error ["']@geastack-community\/webview supports only Windows and macOS targets["']/)
 })
 
+test('Windows host declarations precede the generated runtime header', () => {
+  const bridgeInclude = header.indexOf('#include "gea/windows/native_bridge.h"')
+  const runtimeInclude = header.indexOf('#include <gea_runtime.h>')
+  assert.ok(bridgeInclude >= 0)
+  assert.ok(runtimeInclude > bridgeInclude)
+  assert.match(header, /define GEA_HOST_DECLARED/)
+})
+
 test('macOS navigation diagnostics never log the caller-provided URL', () => {
   const logs = [...sources['native/macos/webview.mm'].matchAll(/NSLog\(([\s\S]*?)\);/g)]
   assert.ok(logs.length > 0)
