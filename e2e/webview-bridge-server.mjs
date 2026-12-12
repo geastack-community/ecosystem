@@ -52,8 +52,8 @@ ${reportScript}
     const type = event.detail && event.detail.type;
     if (type === 'instance-ack-' + id) {
       report('instance-ack', id);
-    } else if (type && type.startsWith('instance-ack-')) {
-      report('failed', 'WebView instance ' + id + ' received another instance acknowledgement: ' + type);
+    } else if (type && (type.startsWith('instance-ack-') || type === 'instance-error')) {
+      report('failed', 'WebView instance ' + id + ' received an unexpected message: ' + type);
     }
   });
   window.geastack.postMessage({ type: 'instance-ready', id });
