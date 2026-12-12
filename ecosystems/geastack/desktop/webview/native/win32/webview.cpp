@@ -555,7 +555,7 @@ gea::Promise<std::string> GeaWebView_evaluateJavaScript(GeaWebView self, std::st
     return promise;
   }
   const std::wstring script = gea::windows::text::toWide(source);
-  const HRESULT status = instance->webview->ExecuteScriptAsync(
+  const HRESULT status = instance->webview->ExecuteScript(
       script.c_str(),
       Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
           [promise](HRESULT result, LPCWSTR json) mutable -> HRESULT {
