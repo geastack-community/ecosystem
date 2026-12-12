@@ -25,7 +25,7 @@
 #include "../include/geastack/webview/webview.h"
 #include "../include/geastack/webview/bridge.h"
 
-namespace gea::webview {
+namespace gea_community::webview {
 void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message);
 }
 
@@ -36,11 +36,11 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message);
 @implementation GeaWebViewScriptHandler
 - (void)userContentController:(WKUserContentController *)userContentController
       didReceiveScriptMessage:(WKScriptMessage *)message {
-  gea::webview::dispatchScriptMessage(self.handle, message);
+  gea_community::webview::dispatchScriptMessage(self.handle, message);
 }
 @end
 
-namespace gea::webview {
+namespace gea_community::webview {
 namespace {
 
 struct Instance {
@@ -367,4 +367,4 @@ void GeaWebView_destroy(GeaWebView self) {
   });
 }
 
-}  // namespace gea::webview
+}  // namespace gea_community::webview

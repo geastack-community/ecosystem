@@ -120,7 +120,7 @@ WebKit is loaded at run time; nothing has to be added to the link line.
 
 - `types/index.d.ts` is what the checker types a program against.
 - `geatsc-plugin.mjs` states, as data, that `GeaWebView` is a native handle and
-  what each member renders to (`gea::webview::GeaWebView_*` thunks).
+  what each member renders to (`gea_community::webview::GeaWebView_*` thunks).
 - `native/win32/webview.cpp` defines the thunks on top of WebView2.
 - `native/macos/webview.mm` defines the same contract on top of WKWebView.
 - `gea-native.json` makes the Windows target compile the Windows source, add
