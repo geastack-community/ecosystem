@@ -127,7 +127,9 @@ is the platform-native WebView2 error-status value on Windows and the
 `NSError.code` value on macOS; do not assume the numeric spaces are identical.
 Cancellation is reported when the platform identifies it (WebView2's
 `COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED` or WebKit's
-`NSURLErrorCancelled`). Redirects are reported as additional start events
+`NSURLErrorCancelled`) and when the caller explicitly requests
+`stopLoading()`. The latter is tracked so a platform-level connection-aborted
+status does not get mistaken for an ordinary navigation failure. Redirects are reported as additional start events
 where the platform exposes them. Event callback URLs omit credentials, query
 strings and fragments to avoid exposing URL-embedded secrets; `getUrl()` returns
 the current full URL when the caller explicitly requests it. WKWebView cannot reliably distinguish every user-initiated navigation or
