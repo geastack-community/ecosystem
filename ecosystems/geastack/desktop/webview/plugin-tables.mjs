@@ -5,8 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const webviewHeader = 'geastack/webview/webview.h'
-export const carrier = 'gea::webview::GeaWebView'
-const ns = 'gea::webview'
+export const carrier = 'gea_community::webview::GeaWebView'
+const ns = 'gea_community::webview'
 
 export const nativeTypes = new Map([['GeaWebView', carrier]])
 
