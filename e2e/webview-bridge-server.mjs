@@ -55,7 +55,7 @@ ${reportScript}
     } else if (type === 'navigation-verified' && id === 'a') {
       report('navigation-verified', 'back, forward, reload, stop, lifecycle callbacks and listener removal verified');
     } else if (type && (type.startsWith('instance-ack-') || type === 'instance-error')) {
-      report('failed', 'WebView instance ' + id + ' received an unexpected message: ' + type);
+      report('failed', 'WebView instance ' + id + ' received an unexpected message: ' + JSON.stringify(event.detail));
     }
   });
   window.geastack.postMessage({ type: 'instance-ready', id });
