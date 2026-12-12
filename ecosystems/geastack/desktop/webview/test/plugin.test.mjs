@@ -173,7 +173,9 @@ test('bridge installation and delivery are isolated per WebView and respect life
   const macos = sources['native/macos/webview.mm']
 
   assert.match(windows, /\[instance\]\(ICoreWebView2 \*, ICoreWebView2WebMessageReceivedEventArgs \*args\)/)
-  assert.match(windows, /instance->state != State::Ready \|\| !args \|\| !instance->messageHandler/)
+  assert.match(windows, /auto messageHandler = instance->messageHandler/)
+  assert.match(windows, /if \(!messageHandler\) return S_OK/)
+  assert.match(windows, /messageHandler\(encoded\)/)
   assert.match(windows, /instance->state = State::Closed/)
   assert.match(windows, /instance->webview->remove_WebMessageReceived\(instance->messageToken\)/)
   assert.ok(windows.indexOf('AddScriptToExecuteOnDocumentCreated') < windows.indexOf('instance->webview->Navigate(instance->pendingUrl.c_str())'))
@@ -183,6 +185,9 @@ test('bridge installation and delivery are isolated per WebView and respect life
   assert.match(macos, /WKUserScriptInjectionTimeAtDocumentStart/)
   assert.match(macos, /forMainFrameOnly:NO/)
   assert.match(macos, /removeScriptMessageHandlerForName:@\"geastack\"/)
+  assert.match(macos, /auto messageHandler = instance->messageHandler/)
+  assert.match(macos, /if \(!messageHandler\) return/)
+  assert.match(macos, /messageHandler\(json\)/)
   assert.match(macos, /instance->messageHandler = nullptr/)
   const dispatch = macos.slice(macos.indexOf('void dispatchScriptMessage'), macos.indexOf('double GeaWebView_create'))
   assert.match(dispatch, /if \(found == views\(\)\.end\(\)\) return/)
