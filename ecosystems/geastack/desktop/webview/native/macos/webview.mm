@@ -125,6 +125,7 @@ struct Instance {
   std::function<void(std::string)> urlChangedHandler;
   std::function<void(bool)> loadingChangedHandler;
   bool isLoading = false;
+  bool stopRequested = false;
   std::set<std::string> allowedOrigins;
 };
 
@@ -293,13 +294,22 @@ void dispatchNavigationStarted(unsigned long long handle, const std::string &url
 void dispatchNavigationCompleted(unsigned long long handle, const std::string &url) {
   runOnMain([&] {
     auto instance = lookup(GeaWebView{static_cast<double>(handle)});
-    if (instance) { auto callback = instance->navigationCompletedHandler; if (callback) callback(url); }
+    if (instance) {
+      instance->stopRequested = false;
+      auto callback = instance->navigationCompletedHandler;
+      if (callback) callback(url);
+    }
   });
 }
 void dispatchNavigationFailed(unsigned long long handle, const std::string &url, int errorCode, bool cancelled) {
   runOnMain([&] {
     auto instance = lookup(GeaWebView{static_cast<double>(handle)});
-    if (instance) { auto callback = instance->navigationFailedHandler; if (callback) callback(url, errorCode, cancelled); }
+    if (instance) {
+      const bool wasCancelled = cancelled || instance->stopRequested;
+      instance->stopRequested = false;
+      auto callback = instance->navigationFailedHandler;
+      if (callback) callback(url, errorCode, wasCancelled);
+    }
   });
 }
 void dispatchUrlChanged(unsigned long long handle, const std::string &url) {
@@ -527,7 +537,13 @@ void GeaWebView_reload(GeaWebView self) {
   runOnMain([&] { auto instance = lookup(self); if (instance) [instance->view reload]; });
 }
 void GeaWebView_stopLoading(GeaWebView self) {
-  runOnMain([&] { auto instance = lookup(self); if (instance) [instance->view stopLoading]; });
+  runOnMain([&] {
+    auto instance = lookup(self);
+    if (instance && instance->view.isLoading) {
+      instance->stopRequested = true;
+      [instance->view stopLoading];
+    }
+  });
 }
 
 void GeaWebView_destroy(GeaWebView self) {
