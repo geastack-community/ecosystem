@@ -171,6 +171,7 @@ test('bridge installation and delivery are isolated per WebView and respect life
 
   assert.match(windows, /\[instance\]\(ICoreWebView2 \*, ICoreWebView2WebMessageReceivedEventArgs \*args\)/)
   assert.match(windows, /instance->state != State::Ready \|\| !args \|\| !instance->messageHandler/)
+  assert.match(windows, /instance->state = State::Closed/)
   assert.match(windows, /instance->webview->remove_WebMessageReceived\(instance->messageToken\)/)
   assert.ok(windows.indexOf('AddScriptToExecuteOnDocumentCreated') < windows.indexOf('instance->webview->Navigate(instance->pendingUrl.c_str())'))
 
@@ -180,6 +181,9 @@ test('bridge installation and delivery are isolated per WebView and respect life
   assert.match(macos, /forMainFrameOnly:NO/)
   assert.match(macos, /removeScriptMessageHandlerForName:@\"geastack\"/)
   assert.match(macos, /instance->messageHandler = nullptr/)
+  const dispatch = macos.slice(macos.indexOf('void dispatchScriptMessage'), macos.indexOf('double GeaWebView_create'))
+  assert.match(dispatch, /if \(found == views\(\)\.end\(\)\) return/)
+  assert.match(macos, /views\(\)\.erase\(found\)/)
 
   assert.match(bridge, /Object\.defineProperty\(window, '__geaReceiveMessage'/)
   assert.match(bridge, /Object\.freeze\(\{ postMessage: send \}\)/)
