@@ -75,6 +75,7 @@ test('JavaScript evaluation has a Promise<string> declaration and native thunk',
   assert.match(header, /gea::Promise<std::string> GeaWebView_evaluateJavaScript/)
   assert.match(sources['native/win32/webview.cpp'], /ExecuteScript\(/)
   assert.match(sources['native/macos/webview.mm'], /evaluateJavaScript:script completionHandler/)
+  assert.match(sources['native/macos/webview.mm'], /value \?\: \[NSNull null\]/)
 })
 
 test('the constructor takes exactly the declared parameter', () => {
