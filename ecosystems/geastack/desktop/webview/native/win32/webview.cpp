@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cwchar>
 #include <memory>
+#include <stdexcept>
 #include <set>
 #include <functional>
 #include <string>
@@ -544,6 +545,29 @@ void GeaWebView_stopLoading(GeaWebView self) {
     instance->stopRequested = true;
     instance->webview->Stop();
   }
+}
+
+gea::Promise<std::string> GeaWebView_evaluateJavaScript(GeaWebView self, std::string source) {
+  gea::Promise<std::string> promise;
+  auto instance = lookup(self);
+  if (!instance || instance->state != State::Ready || !instance->webview) {
+    promise.reject(std::make_exception_ptr(std::runtime_error("WebView is not ready")));
+    return promise;
+  }
+  const std::wstring script = gea::windows::text::toWide(source);
+  const HRESULT status = instance->webview->ExecuteScript(
+      script.c_str(),
+      Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+          [promise](HRESULT result, LPCWSTR json) mutable -> HRESULT {
+            if (FAILED(result) || !json) {
+              promise.reject(std::make_exception_ptr(std::runtime_error("JavaScript evaluation failed")));
+            } else {
+              promise.resolve(toUtf8(json));
+            }
+            return S_OK;
+          }).Get());
+  if (FAILED(status)) promise.reject(std::make_exception_ptr(std::runtime_error("Could not start JavaScript evaluation")));
+  return promise;
 }
 
 void GeaWebView_destroy(GeaWebView self) {

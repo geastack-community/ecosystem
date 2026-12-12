@@ -28,7 +28,7 @@ function countParameters(parameters) {
   return parameters.trim() === '' ? 0 : commas + 1
 }
 
-const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string)$/gm)]
+const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string|Promise<string>)$/gm)]
   .map(([, name, parameters]) => [name, countParameters(parameters)])
 
 test('registration accepts only Windows and macOS desktop targets', () => {
@@ -70,6 +70,14 @@ test('every declared method has a host member with the same arity', () => {
   for (const [name, arity] of declaredMethods) assert.equal(hostMembers.get(`${carrier}.${name}`).arity, arity, name)
 })
 
+test('JavaScript evaluation has a Promise<string> declaration and native thunk', () => {
+  assert.match(declaration, /evaluateJavaScript\(source: string\): Promise<string>/)
+  assert.match(header, /gea::Promise<std::string> GeaWebView_evaluateJavaScript/)
+  assert.match(sources['native/win32/webview.cpp'], /ExecuteScript\(/)
+  assert.match(sources['native/macos/webview.mm'], /evaluateJavaScript:script completionHandler/)
+  assert.match(sources['native/macos/webview.mm'], /value \?\: \[NSNull null\]/)
+})
+
 test('the constructor takes exactly the declared parameter', () => {
   assert.match(declaration, /constructor\(parentHandle: number\)/)
   assert.equal(hostConstructors.get(carrier).arity, 1)
@@ -105,6 +113,14 @@ test('the claim tables agree with each other', () => {
 test('the public native header rejects targets without a backend', () => {
   assert.match(header, /#if !defined\(_WIN32\) && !defined\(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__\)/)
   assert.match(header, /#error ["']@geastack-community\/webview supports only Windows and macOS targets["']/)
+})
+
+test('Windows host declarations precede the generated runtime header', () => {
+  const bridgeInclude = header.indexOf('#include "gea/windows/native_bridge.h"')
+  const runtimeInclude = header.indexOf('#include <gea_runtime.h>')
+  assert.ok(bridgeInclude >= 0)
+  assert.ok(runtimeInclude > bridgeInclude)
+  assert.match(header, /define GEA_HOST_DECLARED/)
 })
 
 test('macOS navigation diagnostics never log the caller-provided URL', () => {

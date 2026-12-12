@@ -9,8 +9,15 @@
 #include <string>
 
 #ifdef _WIN32
+// Include the Windows host declarations first. They define GEA_HOST_DECLARED
+// and include the real embedded host types before gea_runtime.h can emit
+// stand-in NativeHandle aliases with the same names.
 #include "gea/windows/native_bridge.h"
-#else
+#endif
+
+#include <gea_runtime.h>
+
+#ifndef _WIN32
 struct gea_cpp_value;
 #endif
 
@@ -50,6 +57,7 @@ bool GeaWebView_canGoForward(GeaWebView self);
 void GeaWebView_goForward(GeaWebView self);
 void GeaWebView_reload(GeaWebView self);
 void GeaWebView_stopLoading(GeaWebView self);
+gea::Promise<std::string> GeaWebView_evaluateJavaScript(GeaWebView self, std::string source);
 void GeaWebView_destroy(GeaWebView self);
 
 }  // namespace gea_community::webview
