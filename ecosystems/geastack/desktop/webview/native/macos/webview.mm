@@ -207,9 +207,18 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
       return;
     }
     NSDictionary *envelope = (NSDictionary *)message.body;
-    if (!isVersionOne(envelope[@"version"]) || !envelope[@"payload"]) return;
+    NSDictionary *payload = [envelope[@"payload"] isKindOfClass:[NSDictionary class]] ? envelope[@"payload"] : nil;
+    NSLog(@"[GeaWebView] bridge envelope handle=%llu version=%@ payloadType=%@",
+          handle, envelope[@"version"], payload[@"type"]);
+    if (!isVersionOne(envelope[@"version"]) || !envelope[@"payload"]) {
+      NSLog(@"[GeaWebView] bridge envelope rejected: invalid version or missing payload");
+      return;
+    }
     const std::string json = jsonText(envelope);
-    if (!json.empty() && json.size() <= 1024 * 1024) messageHandler(json);
+    if (!json.empty() && json.size() <= 1024 * 1024) {
+      NSLog(@"[GeaWebView] dispatching bridge callback handle=%llu", handle);
+      messageHandler(json);
+    }
   });
 }
 
@@ -340,8 +349,12 @@ void GeaWebView_removeMessageHandler(GeaWebView self) {
 void GeaWebView_postMessage(GeaWebView self, std::string json) {
   runOnMain([&] {
     auto instance = lookup(self);
-    if (!instance || !instance->view || !originAllowed(*instance, instance->view.URL) ||
-        json.empty() || json.size() > 1024 * 1024) return;
+    const std::string currentOrigin = instance && instance->view ? originOf(instance->view.URL) : std::string{};
+    const bool allowed = instance && instance->view && !currentOrigin.empty() &&
+                         instance->allowedOrigins.count(currentOrigin) != 0;
+    NSLog(@"[GeaWebView] postMessage handle=%.0f origin=%s allowed=%d",
+          self.handle, currentOrigin.c_str(), allowed);
+    if (!allowed || json.empty() || json.size() > 1024 * 1024) return;
     NSData *data = [NSData dataWithBytes:json.data() length:json.size()];
     NSError *error = nil;
     id value = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:&error];
