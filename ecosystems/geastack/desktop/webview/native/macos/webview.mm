@@ -568,12 +568,11 @@ gea::Promise<std::string> GeaWebView_evaluateJavaScript(GeaWebView self, std::st
         promise.reject(std::make_exception_ptr(std::runtime_error(message ? message : "JavaScript evaluation failed")));
         return;
       }
-      if (!value) {
-        promise.reject(std::make_exception_ptr(std::runtime_error("JavaScript result is undefined")));
-        return;
-      }
+      // WebView2 reports an undefined result as JSON null. Normalize WKWebView's
+      // nil result the same way so both backends expose identical JSON semantics.
+      id normalizedValue = value ?: [NSNull null];
       NSError *serializationError = nil;
-      NSData *data = [NSJSONSerialization dataWithJSONObject:value
+      NSData *data = [NSJSONSerialization dataWithJSONObject:normalizedValue
                                                      options:NSJSONWritingFragmentsAllowed
                                                        error:&serializationError];
       if (!data || serializationError) {
