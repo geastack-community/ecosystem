@@ -73,6 +73,8 @@ test('every declared method has a host member with the same arity', () => {
 test('JavaScript evaluation has a Promise<string> declaration and native thunk', () => {
   assert.match(declaration, /evaluateJavaScript\\(source: string\\): Promise<string>/)
   assert.match(header, /gea::Promise<std::string> GeaWebView_evaluateJavaScript/)
+  assert.match(sources['native/win32/webview.cpp'], /ExecuteScriptAsync/)
+  assert.match(sources['native/macos/webview.mm'], /evaluateJavaScript:script completionHandler/)
 })
 
 test('the constructor takes exactly the declared parameter', () => {
