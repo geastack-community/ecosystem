@@ -152,7 +152,7 @@ const json = await view.evaluateJavaScript('({ title: document.title })')
 const result = JSON.parse(json)
 ```
 
-JavaScript exceptions reject the promise. The result must be JSON-serializable; `undefined` is not a JSON value. Evaluation runs with the page's privileges, so evaluate only code you trust. The API does not await a Promise returned by the evaluated script.
+JavaScript exceptions and results that cannot be serialized as JSON reject the promise. A JavaScript `undefined` result is normalized to the JSON text `null` on both platforms. Evaluation runs with the page's privileges, so evaluate only code you trust. The API does not await a Promise returned by the evaluated script.
 
 ## macOS
 
@@ -190,4 +190,3 @@ The WebView2 Runtime must be installed on the machine that runs the app.
 ## Limits
 
 - Windows calls must be made on the UI thread that owns the parent window. The macOS backend dispatches calls to the main thread.
-- JavaScript evaluation is not implemented yet.
