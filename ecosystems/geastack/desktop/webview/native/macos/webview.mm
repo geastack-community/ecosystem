@@ -191,10 +191,21 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
       if (found == views().end()) return;
       instance = found->second;
     }
-    if (!message || !originAllowed(*instance, message.frameInfo.request.URL)) return;
+    if (!message) {
+      NSLog(@"[GeaWebView] bridge message missing handle= %llu", handle);
+      return;
+    }
+    const std::string sourceOrigin = originOf(message.frameInfo.request.URL);
+    const bool allowed = !sourceOrigin.empty() && instance->allowedOrigins.count(sourceOrigin) != 0;
+    NSLog(@"[GeaWebView] bridge message handle=%llu origin=%s allowed=%d handler=%d",
+          handle, sourceOrigin.c_str(), allowed, instance->messageHandler != nullptr);
+    if (!allowed) return;
     auto messageHandler = instance->messageHandler;
     if (!messageHandler) return;
-    if (![message.body isKindOfClass:[NSDictionary class]]) return;
+    if (![message.body isKindOfClass:[NSDictionary class]]) {
+      NSLog(@"[GeaWebView] bridge message rejected: body is not a dictionary");
+      return;
+    }
     NSDictionary *envelope = (NSDictionary *)message.body;
     if (!isVersionOne(envelope[@"version"]) || !envelope[@"payload"]) return;
     const std::string json = jsonText(envelope);
