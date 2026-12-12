@@ -64,6 +64,9 @@ export declare class GeaWebView {
   reload(): void
   stopLoading(): void
 
+  /** Evaluates trusted JavaScript in the current page and resolves with JSON text. */
+  evaluateJavaScript(source: string): Promise<string>
+
   /** Closes the control. Safe to call more than once. */
   destroy(): void
 }
