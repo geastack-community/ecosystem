@@ -45,8 +45,9 @@ inline std::string configuredOrigin(const std::string &value) {
 inline constexpr char injectedScript[] = R"GEA(
 (() => {
   const send = (value) => {
-    const encoded = JSON.stringify({ version: 1, payload: value });
-    if (typeof encoded !== 'string') throw new TypeError('WebView messages must be JSON serializable');
+    const payload = JSON.stringify(value);
+    if (typeof payload !== 'string') throw new TypeError('WebView messages must be JSON serializable');
+    const encoded = `{"version":1,"payload":${payload}}`;
     if (new TextEncoder().encode(encoded).length > 1048576) {
       throw new RangeError('WebView messages are limited to 1 MiB');
     }
