@@ -50,6 +50,7 @@ struct Instance {
   std::function<void(std::string)> urlChangedHandler;
   std::function<void(bool)> loadingChangedHandler;
   bool isLoading = false;
+  bool stopRequested = false;
   EventRegistrationToken navigationStartingToken{};
   EventRegistrationToken navigationCompletedToken{};
   EventRegistrationToken sourceChangedToken{};
@@ -315,10 +316,12 @@ double GeaWebView_create(double parentHandle) {
                                   auto callback = instance->navigationCompletedHandler;
                                   if (callback) callback(url);
                                 } else {
+                                  const bool cancelled = instance->stopRequested ||
+                                      error == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
                                   auto callback = instance->navigationFailedHandler;
-                                  if (callback) callback(url, static_cast<int>(error),
-                                      error == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED);
+                                  if (callback) callback(url, static_cast<int>(error), cancelled);
                                 }
+                                instance->stopRequested = false;
                                 setLoading(instance, false);
                                 return S_OK;
                               }).Get(), &instance->navigationCompletedToken);
@@ -537,7 +540,10 @@ void GeaWebView_reload(GeaWebView self) {
 }
 void GeaWebView_stopLoading(GeaWebView self) {
   InstancePtr instance = lookup(self);
-  if (instance && instance->webview) instance->webview->Stop();
+  if (instance && instance->webview && instance->isLoading) {
+    instance->stopRequested = true;
+    instance->webview->Stop();
+  }
 }
 
 void GeaWebView_destroy(GeaWebView self) {
