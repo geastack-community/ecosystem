@@ -193,7 +193,9 @@ double GeaWebView_create(double parentHandle) {
                       const HRESULT messageResult = instance->webview->add_WebMessageReceived(
                           Callback<ICoreWebView2WebMessageReceivedEventHandler>(
                               [instance](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *args) -> HRESULT {
-                                if (instance->state != State::Ready || !args || !instance->messageHandler) return S_OK;
+                                if (instance->state != State::Ready || !args) return S_OK;
+                                auto messageHandler = instance->messageHandler;
+                                if (!messageHandler) return S_OK;
                                 LPWSTR source = nullptr;
                                 LPWSTR json = nullptr;
                                 args->get_Source(&source);
@@ -205,7 +207,7 @@ double GeaWebView_create(double parentHandle) {
                                   if (wire.compare(0, envelopePrefix.size(), envelopePrefix) == 0 &&
                                       !wire.empty() && wire.back() == L'}') {
                                     const std::string encoded = toUtf8(json);
-                                    if (encoded.size() <= 1024 * 1024) instance->messageHandler(encoded);
+                                    if (encoded.size() <= 1024 * 1024) messageHandler(encoded);
                                   }
                                 }
                                 CoTaskMemFree(source);
