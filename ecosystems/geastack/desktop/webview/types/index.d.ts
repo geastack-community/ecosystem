@@ -40,7 +40,7 @@ export declare class GeaWebView {
    * platform exposes that information.
    */
   onNavigationStarted(callback: (url: string, isRedirected: boolean, isUserInitiated: boolean) => void): void
-  /** Called after a navigation succeeds. */
+  /** Called after the WebView reports a successful load; HTTP error responses may still complete successfully. */
   onNavigationCompleted(callback: (url: string) => void): void
   /** Called after a navigation fails; errorCode is platform-specific and isCancelled marks platform-reported cancellation. */
   onNavigationFailed(callback: (url: string, errorCode: number, isCancelled: boolean) => void): void
