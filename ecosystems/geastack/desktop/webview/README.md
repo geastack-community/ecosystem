@@ -101,6 +101,45 @@ Call `clearAllowedOrigins()` to revoke all origins, and
 WebView also unregisters the platform message handler. Do not treat the bridge
 as a substitute for validating message types and payloads.
 
+## Navigation lifecycle and browser controls
+
+Register one callback per event; registering again replaces the previous
+callback. Call the matching `remove*Handler()` method to unsubscribe. Callbacks
+run on the WebView's UI thread and should return quickly. The callback payloads
+are deliberately small and contain only navigation context:
+
+```ts
+view.onNavigationStarted((url, isRedirected, isUserInitiated) => {
+  console.log('starting', url, { isRedirected, isUserInitiated })
+})
+view.onNavigationCompleted((url) => console.log('completed', url))
+view.onNavigationFailed((url, errorCode, isCancelled) => {
+  console.log('failed', url, { errorCode, isCancelled })
+})
+view.onUrlChanged((url) => console.log('URL:', url))
+view.onLoadingChanged((isLoading) => console.log('loading:', isLoading))
+```
+
+`onNavigationCompleted` is emitted only for successful navigations;
+unsuccessful or cancelled navigations use `onNavigationFailed`. Its `errorCode`
+is the platform-native WebView2 error-status value on Windows and the
+`NSError.code` value on macOS; do not assume the numeric spaces are identical.
+Cancellation is reported when the platform identifies it (WebView2's
+`COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED` or WebKit's
+`NSURLErrorCancelled`). Redirects are reported as additional start events
+where the platform exposes them. Event callback URLs omit credentials, query
+strings and fragments to avoid exposing URL-embedded secrets; `getUrl()` returns
+the current full URL when the caller explicitly requests it. WKWebView cannot reliably distinguish every user-initiated navigation or
+every redirect, so those flags are best-effort on
+macOS and may be `false` when WebKit does not expose the distinction.
+
+`getUrl()` returns the current URL or an empty string when unavailable.
+`isLoading()`, `canGoBack()`, and `canGoForward()` query the current state.
+Use `goBack()`, `goForward()`, `reload()`, and `stopLoading()` for browser
+controls. Calling back/forward when no history entry exists is a no-op.
+Destroying the WebView clears all callbacks and unregisters native event
+handlers.
+
 ## macOS
 
 The macOS target has no hook for a dependency to add native sources, so the app
@@ -136,5 +175,5 @@ The WebView2 Runtime must be installed on the machine that runs the app.
 
 ## Limits
 
-- All calls must be made on the UI thread that owns the parent window.
-- JavaScript evaluation and navigation lifecycle events are not implemented yet.
+- Windows calls must be made on the UI thread that owns the parent window. The macOS backend dispatches calls to the main thread.
+- JavaScript evaluation is not implemented yet.

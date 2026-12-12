@@ -17,7 +17,19 @@ const sources = {
   'native/macos/webview.mm': readFileSync(new URL('native/macos/webview.mm', root), 'utf8'),
 }
 
-const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): void$/gm)].map(([, name, parameters]) => [name, parameters.trim() === '' ? 0 : parameters.split(',').length])
+function countParameters(parameters) {
+  let depth = 0
+  let commas = 0
+  for (const character of parameters) {
+    if (character === '(') depth++
+    else if (character === ')') depth--
+    else if (character === ',' && depth === 0) commas++
+  }
+  return parameters.trim() === '' ? 0 : commas + 1
+}
+
+const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string)$/gm)]
+  .map(([, name, parameters]) => [name, countParameters(parameters)])
 
 test('registration accepts only Windows and macOS desktop targets', () => {
   assert.equal(assertSupportedTarget(new Map([['gea.target', 'windows']])), 'windows')
@@ -127,6 +139,44 @@ test('generated native includes never contain an absolute build-machine path', (
   for (const include of includes) {
     assert.equal(path.isAbsolute(include), false)
     assert.ok(include.endsWith(webviewHeader))
+  }
+})
+
+test('navigation lifecycle declarations are backed by native thunks on both platforms', () => {
+  const names = [
+    'onNavigationStarted', 'onNavigationCompleted', 'onNavigationFailed',
+    'onUrlChanged', 'onLoadingChanged', 'removeNavigationStartedHandler',
+    'removeNavigationCompletedHandler', 'removeNavigationFailedHandler',
+    'removeUrlChangedHandler', 'removeLoadingChangedHandler', 'getUrl',
+    'isLoading', 'canGoBack', 'goBack', 'canGoForward', 'goForward',
+    'reload', 'stopLoading',
+  ]
+  for (const name of names) {
+    assert.ok(hostMembers.has(`${carrier}.${name}`), `missing navigation member: ${name}`)
+    assert.match(header, new RegExp(`GeaWebView_${name}\\(`), `missing header thunk: ${name}`)
+    for (const [file, source] of Object.entries(sources)) {
+      assert.match(source, new RegExp(`GeaWebView_${name}\\(`), `missing backend thunk in ${file}: ${name}`)
+    }
+  }
+  assert.match(declaration, /onNavigationStarted\(callback: \(url: string, isRedirected: boolean, isUserInitiated: boolean\) => void\)/)
+  assert.match(declaration, /onNavigationFailed\(callback: \(url: string, errorCode: number, isCancelled: boolean\) => void\)/)
+  assert.match(sources['native/win32/webview.cpp'], /COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED/)
+  assert.match(sources['native/macos/webview.mm'], /NSURLErrorCancelled/)
+  assert.match(sources['native/win32/webview.cpp'], /remove_NavigationStarting/)
+  assert.match(sources['native/win32/webview.cpp'], /remove_NavigationCompleted/)
+  assert.match(sources['native/win32/webview.cpp'], /remove_SourceChanged/)
+  assert.match(sources['native/macos/webview.mm'], /view.navigationDelegate = nil/)
+  assert.match(sources['native/macos/webview.mm'], /removeObserver:instance->scriptHandler forKeyPath:@"URL"/)
+  assert.match(sources['native/macos/webview.mm'], /removeObserver:instance->scriptHandler forKeyPath:@"loading"/)
+  assert.match(sources['native/win32/webview.cpp'], /safeNavigationUrl/)
+  assert.match(sources['native/macos/webview.mm'], /components\.query = nil/)
+  assert.match(sources['native/macos/webview.mm'], /components\.password = nil/)
+  for (const source of Object.values(sources)) {
+    assert.match(source, /navigationStartedHandler = nullptr/)
+    assert.match(source, /navigationCompletedHandler = nullptr/)
+    assert.match(source, /navigationFailedHandler = nullptr/)
+    assert.match(source, /urlChangedHandler = nullptr/)
+    assert.match(source, /loadingChangedHandler = nullptr/)
   }
 })
 

@@ -121,9 +121,9 @@ try {
   $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, (New-Object System.Drawing.Size $width, $height))
   $bitmap.Save((Join-Path $artifacts 'window.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 
-  # Average a block around the centre of the window.
+  # Average a block near the centre of the first WebView; the second is used for navigation tests.
   $sumR = 0; $sumG = 0; $sumB = 0; $count = 0
-  for ($x = [int]($width / 2) - 8; $x -lt [int]($width / 2) + 8; $x++) {
+  for ($x = [int]($width / 4) - 8; $x -lt [int]($width / 4) + 8; $x++) {
     for ($y = [int]($height / 2) - 8; $y -lt [int]($height / 2) + 8; $y++) {
       $pixel = $bitmap.GetPixel($x, $y)
       $sumR += $pixel.R; $sumG += $pixel.G; $sumB += $pixel.B; $count++

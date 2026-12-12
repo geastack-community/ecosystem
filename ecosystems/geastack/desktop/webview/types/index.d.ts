@@ -34,6 +34,36 @@ export declare class GeaWebView {
    * `geastack-message` CustomEvent whose `detail` is the parsed JSON value.
    */
   postMessage(json: string): void
+  /**
+   * Called when a navigation starts. isRedirected identifies server redirects;
+   * isUserInitiated is true for explicit user link/form navigation where the
+   * platform exposes that information.
+   */
+  onNavigationStarted(callback: (url: string, isRedirected: boolean, isUserInitiated: boolean) => void): void
+  /** Called after a navigation succeeds. */
+  onNavigationCompleted(callback: (url: string) => void): void
+  /** Called after a navigation fails; errorCode is platform-specific and isCancelled marks platform-reported cancellation. */
+  onNavigationFailed(callback: (url: string, errorCode: number, isCancelled: boolean) => void): void
+  /** Called when the committed/current URL changes. */
+  onUrlChanged(callback: (url: string) => void): void
+  /** Called when the loading state changes. */
+  onLoadingChanged(callback: (isLoading: boolean) => void): void
+  removeNavigationStartedHandler(): void
+  removeNavigationCompletedHandler(): void
+  removeNavigationFailedHandler(): void
+  removeUrlChangedHandler(): void
+  removeLoadingChangedHandler(): void
+  /** Returns the current URL, or an empty string when no URL is available. */
+  getUrl(): string
+  /** Returns whether the WebView is currently loading. */
+  isLoading(): boolean
+  canGoBack(): boolean
+  goBack(): void
+  canGoForward(): boolean
+  goForward(): void
+  reload(): void
+  stopLoading(): void
+
   /** Closes the control. Safe to call more than once. */
   destroy(): void
 }

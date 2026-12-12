@@ -7,6 +7,16 @@ const BASE_URL = 'http://127.0.0.1:43127'
 const UNTRUSTED_URL = 'http://127.0.0.1:43128/untrusted'
 const TRUSTED_ORIGIN = BASE_URL
 
+let firstInstanceReady = false
+let secondInstanceReady = false
+let secondView: GeaWebView | undefined
+const maybeStartNavigationTest = () => {
+  if (firstInstanceReady && secondInstanceReady && secondView) {
+    secondInstanceReady = false
+    setTimeout(() => secondView?.navigate(BASE_URL + '/navigation-one'), 100)
+  }
+}
+
 export class App extends ReactiveComponent {
   onAfterRender() {
     const first = new GeaWebView(mainWindowHandle())
@@ -32,7 +42,9 @@ export class App extends ReactiveComponent {
           return
         }
         if (payload?.type === 'instance-ready' && payload.id === 'a') {
+          firstInstanceReady = true
           first.postMessage(JSON.stringify({ type: 'instance-ack-a' }))
+          maybeStartNavigationTest()
           return
         }
         first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'first WebView received an unexpected message' }))
@@ -43,6 +55,7 @@ export class App extends ReactiveComponent {
     first.navigate(UNTRUSTED_URL)
 
     const second = new GeaWebView(mainWindowHandle())
+    secondView = second
     second.setFrame(400, 0, 400, 600)
     second.allowOrigin(TRUSTED_ORIGIN)
     second.onMessage((json) => {
@@ -51,13 +64,98 @@ export class App extends ReactiveComponent {
         if (envelope.version !== 1) return
         const payload = envelope.payload
         if (payload?.type === 'instance-ready' && payload.id === 'b') {
+          secondInstanceReady = true
           second.postMessage(JSON.stringify({ type: 'instance-ack-b' }))
+          maybeStartNavigationTest()
           return
         }
         second.postMessage(JSON.stringify({ type: 'instance-error', detail: 'second WebView received an unexpected message' }))
       } catch (error) {
         console.error('Invalid WebView bridge message: ' + String(error))
       }
+    })
+    let navigationPhase = 0
+    let navigationStartedCount = 0
+    let urlChangedCount = 0
+    let urlListenerRemoved = false
+    let loadingStarted = false
+    let loadingStopped = false
+    let slowLoadingStarted = false
+    let slowLoadingStopped = false
+    let normalNavigationFailureSeen = false
+    let loadingStateMatches = true
+    let navigationVerified = false
+
+    second.onNavigationStarted((url, isRedirected, isUserInitiated) => {
+      navigationStartedCount++
+      if (url.endsWith('/navigation-slow')) {
+        setTimeout(() => second.stopLoading(), 150)
+      }
+    })
+    second.onNavigationCompleted((url) => {
+      if (url.endsWith('/navigation-one') && navigationPhase === 0) {
+        navigationPhase = 1
+        setTimeout(() => second.navigate(BASE_URL + '/navigation-two'), 100)
+      } else if (url.endsWith('/navigation-two') && navigationPhase === 1) {
+        if (!second.canGoBack() || second.getUrl() !== url) {
+          first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'back history or getUrl failed' }))
+          return
+        }
+        navigationPhase = 2
+        setTimeout(() => second.goBack(), 100)
+      } else if (url.endsWith('/navigation-one') && navigationPhase === 2) {
+        if (!second.canGoForward()) {
+          first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'forward history was unavailable after goBack' }))
+          return
+        }
+        navigationPhase = 3
+        setTimeout(() => second.goForward(), 100)
+      } else if (url.endsWith('/navigation-two') && navigationPhase === 3) {
+        navigationPhase = 4
+        setTimeout(() => second.reload(), 100)
+      } else if (url.endsWith('/navigation-two') && navigationPhase === 4) {
+        navigationPhase = 5
+        setTimeout(() => second.navigate(BASE_URL + '/navigation-fail'), 100)
+      }
+    })
+    second.onNavigationFailed((url, errorCode, isCancelled) => {
+      if (navigationPhase === 5 && !isCancelled) {
+        normalNavigationFailureSeen = true
+        navigationPhase = 6
+        setTimeout(() => {
+          navigationPhase = 7
+          second.navigate(BASE_URL + '/navigation-slow')
+        }, 100)
+        return
+      }
+      if (navigationPhase !== 7 || !isCancelled) {
+        first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected navigation failure: ' + errorCode }))
+        return
+      }
+      navigationPhase = 8
+      setTimeout(() => {
+        navigationVerified = navigationStartedCount >= 6 && normalNavigationFailureSeen &&
+          urlListenerRemoved && urlChangedCount === 1 && loadingStarted && loadingStopped &&
+          slowLoadingStarted && slowLoadingStopped && loadingStateMatches
+        first.postMessage(JSON.stringify({
+          type: navigationVerified ? 'navigation-verified' : 'instance-error',
+          detail: 'navigation lifecycle / browser controls',
+        }))
+      }, 100)
+    })
+    second.onUrlChanged((url) => {
+      urlChangedCount++
+      if (urlChangedCount === 1) {
+        second.removeUrlChangedHandler()
+        urlListenerRemoved = true
+      }
+    })
+    second.onLoadingChanged((isLoading) => {
+      if (isLoading) loadingStarted = true
+      else loadingStopped = true
+      if (navigationPhase === 7 && isLoading) slowLoadingStarted = true
+      if (slowLoadingStarted && !isLoading) slowLoadingStopped = true
+      if (second.isLoading() !== isLoading) loadingStateMatches = false
     })
     second.navigate(BASE_URL + '/instance-b')
   }

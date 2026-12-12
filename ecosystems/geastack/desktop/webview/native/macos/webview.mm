@@ -27,16 +27,88 @@
 
 namespace gea_community::webview {
 void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message);
+void dispatchNavigationStarted(unsigned long long handle, const std::string &url, bool redirected, bool userInitiated);
+void dispatchNavigationCompleted(unsigned long long handle, const std::string &url);
+void dispatchNavigationFailed(unsigned long long handle, const std::string &url, int errorCode, bool cancelled);
+void dispatchUrlChanged(unsigned long long handle, const std::string &url);
+void dispatchLoadingChanged(unsigned long long handle, bool loading);
+std::string safeNavigationUrl(NSURL *url) {
+  if (!url) return {};
+  NSURLComponents *components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+  components.user = nil;
+  components.password = nil;
+  components.query = nil;
+  components.fragment = nil;
+  return components.URL.absoluteString.UTF8String ?: "";
+}
 }
 
-@interface GeaWebViewScriptHandler : NSObject <WKScriptMessageHandler>
+static void *GeaWebViewURLObservation = &GeaWebViewURLObservation;
+static void *GeaWebViewLoadingObservation = &GeaWebViewLoadingObservation;
+
+@interface GeaWebViewScriptHandler : NSObject <WKScriptMessageHandler, WKNavigationDelegate>
 @property(nonatomic, assign) unsigned long long handle;
+@property(nonatomic, assign) BOOL nextNavigationUserInitiated;
+@property(nonatomic, strong) NSURL *pendingNavigationURL;
 @end
 
 @implementation GeaWebViewScriptHandler
 - (void)userContentController:(WKUserContentController *)userContentController
       didReceiveScriptMessage:(WKScriptMessage *)message {
   gea_community::webview::dispatchScriptMessage(self.handle, message);
+}
+- (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
+ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+  if (action.targetFrame && action.targetFrame.isMainFrame) {
+    const WKNavigationType type = action.navigationType;
+    self.nextNavigationUserInitiated = type == WKNavigationTypeLinkActivated ||
+        type == WKNavigationTypeFormSubmitted || type == WKNavigationTypeFormResubmitted;
+    self.pendingNavigationURL = action.request.URL;
+  }
+  decisionHandler(WKNavigationActionPolicyAllow);
+}
+- (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+  NSURL *target = self.pendingNavigationURL ?: webView.URL;
+  const std::string url = gea_community::webview::safeNavigationUrl(target);
+  gea_community::webview::dispatchNavigationStarted(self.handle, url, false, self.nextNavigationUserInitiated);
+  self.nextNavigationUserInitiated = NO;
+}
+- (void)webView:(WKWebView *)webView didReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation {
+  self.pendingNavigationURL = webView.URL;
+  const std::string url = gea_community::webview::safeNavigationUrl(self.pendingNavigationURL);
+  gea_community::webview::dispatchNavigationStarted(self.handle, url, true, false);
+}
+- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+  NSURL *completedURL = webView.URL ?: self.pendingNavigationURL;
+  self.pendingNavigationURL = nil;
+  const std::string url = gea_community::webview::safeNavigationUrl(completedURL);
+  gea_community::webview::dispatchNavigationCompleted(self.handle, url);
+}
+- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+  NSURL *failedURL = self.pendingNavigationURL ?: webView.URL;
+  self.pendingNavigationURL = nil;
+  const std::string url = gea_community::webview::safeNavigationUrl(failedURL);
+  gea_community::webview::dispatchNavigationFailed(self.handle, url, (int)error.code, error.code == NSURLErrorCancelled);
+}
+- (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+  NSURL *failedURL = self.pendingNavigationURL ?: webView.URL;
+  self.pendingNavigationURL = nil;
+  const std::string url = gea_community::webview::safeNavigationUrl(failedURL);
+  gea_community::webview::dispatchNavigationFailed(self.handle, url, (int)error.code, error.code == NSURLErrorCancelled);
+}
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object
+                        change:(NSDictionary<NSKeyValueChangeKey, id> *)change context:(void *)context {
+  if (context == GeaWebViewURLObservation) {
+    WKWebView *view = (WKWebView *)object;
+    gea_community::webview::dispatchUrlChanged(self.handle, gea_community::webview::safeNavigationUrl(view.URL));
+    return;
+  }
+  if (context == GeaWebViewLoadingObservation) {
+    WKWebView *view = (WKWebView *)object;
+    gea_community::webview::dispatchLoadingChanged(self.handle, view.isLoading);
+    return;
+  }
+  [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
 }
 @end
 
@@ -47,6 +119,12 @@ struct Instance {
   WKWebView *view = nil;
   GeaWebViewScriptHandler *scriptHandler = nil;
   std::function<void(std::string)> messageHandler;
+  std::function<void(std::string, bool, bool)> navigationStartedHandler;
+  std::function<void(std::string)> navigationCompletedHandler;
+  std::function<void(std::string, int, bool)> navigationFailedHandler;
+  std::function<void(std::string)> urlChangedHandler;
+  std::function<void(bool)> loadingChangedHandler;
+  bool isLoading = false;
   std::set<std::string> allowedOrigins;
 };
 
@@ -206,6 +284,40 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
   });
 }
 
+void dispatchNavigationStarted(unsigned long long handle, const std::string &url, bool redirected, bool userInitiated) {
+  runOnMain([&] {
+    auto instance = lookup(GeaWebView{static_cast<double>(handle)});
+    if (instance) { auto callback = instance->navigationStartedHandler; if (callback) callback(url, redirected, userInitiated); }
+  });
+}
+void dispatchNavigationCompleted(unsigned long long handle, const std::string &url) {
+  runOnMain([&] {
+    auto instance = lookup(GeaWebView{static_cast<double>(handle)});
+    if (instance) { auto callback = instance->navigationCompletedHandler; if (callback) callback(url); }
+  });
+}
+void dispatchNavigationFailed(unsigned long long handle, const std::string &url, int errorCode, bool cancelled) {
+  runOnMain([&] {
+    auto instance = lookup(GeaWebView{static_cast<double>(handle)});
+    if (instance) { auto callback = instance->navigationFailedHandler; if (callback) callback(url, errorCode, cancelled); }
+  });
+}
+void dispatchUrlChanged(unsigned long long handle, const std::string &url) {
+  runOnMain([&] {
+    auto instance = lookup(GeaWebView{static_cast<double>(handle)});
+    if (instance) { auto callback = instance->urlChangedHandler; if (callback) callback(url); }
+  });
+}
+void dispatchLoadingChanged(unsigned long long handle, bool loading) {
+  runOnMain([&] {
+    auto instance = lookup(GeaWebView{static_cast<double>(handle)});
+    if (!instance || instance->isLoading == loading) return;
+    instance->isLoading = loading;
+    auto callback = instance->loadingChangedHandler;
+    if (callback) callback(loading);
+  });
+}
+
 double GeaWebView_create(double parentHandle) {
   if (!ensureWebKit()) return 0;
   double handle = 0;
@@ -233,6 +345,9 @@ double GeaWebView_create(double parentHandle) {
     // Gea's host view is layer-backed; keep the native WebView above its
     // drawing surface and any subsequently-added host subviews.
     view.wantsLayer = YES;
+    view.navigationDelegate = handler;
+    [view addObserver:handler forKeyPath:@"URL" options:NSKeyValueObservingOptionNew context:GeaWebViewURLObservation];
+    [view addObserver:handler forKeyPath:@"loading" options:NSKeyValueObservingOptionNew context:GeaWebViewLoadingObservation];
     view.layer.zPosition = 1000.0;
     NSLog(@"[GeaWebView] create parentBounds=%.0fx%.0f frame=%.0f,%.0f %.0fx%.0f hasWindow=%d",
           parent.bounds.size.width, parent.bounds.size.height, view.frame.origin.x,
@@ -348,6 +463,73 @@ void GeaWebView_postMessage(GeaWebView self, std::string json) {
   });
 }
 
+void GeaWebView_onNavigationStarted(GeaWebView self, std::function<void(std::string, bool, bool)> callback) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->navigationStartedHandler = std::move(callback); });
+}
+void GeaWebView_onNavigationCompleted(GeaWebView self, std::function<void(std::string)> callback) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->navigationCompletedHandler = std::move(callback); });
+}
+void GeaWebView_onNavigationFailed(GeaWebView self, std::function<void(std::string, int, bool)> callback) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->navigationFailedHandler = std::move(callback); });
+}
+void GeaWebView_onUrlChanged(GeaWebView self, std::function<void(std::string)> callback) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->urlChangedHandler = std::move(callback); });
+}
+void GeaWebView_onLoadingChanged(GeaWebView self, std::function<void(bool)> callback) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->loadingChangedHandler = std::move(callback); });
+}
+void GeaWebView_removeNavigationStartedHandler(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->navigationStartedHandler = nullptr; });
+}
+void GeaWebView_removeNavigationCompletedHandler(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->navigationCompletedHandler = nullptr; });
+}
+void GeaWebView_removeNavigationFailedHandler(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->navigationFailedHandler = nullptr; });
+}
+void GeaWebView_removeUrlChangedHandler(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->urlChangedHandler = nullptr; });
+}
+void GeaWebView_removeLoadingChangedHandler(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) instance->loadingChangedHandler = nullptr; });
+}
+
+std::string GeaWebView_getUrl(GeaWebView self) {
+  std::string result;
+  runOnMain([&] {
+    auto instance = lookup(self);
+    if (instance && instance->view.URL.absoluteString) result = instance->view.URL.absoluteString.UTF8String ?: "";
+  });
+  return result;
+}
+bool GeaWebView_isLoading(GeaWebView self) {
+  bool result = false;
+  runOnMain([&] { auto instance = lookup(self); result = instance && instance->view.isLoading; });
+  return result;
+}
+bool GeaWebView_canGoBack(GeaWebView self) {
+  bool result = false;
+  runOnMain([&] { auto instance = lookup(self); result = instance && instance->view.canGoBack; });
+  return result;
+}
+void GeaWebView_goBack(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance && instance->view.canGoBack) [instance->view goBack]; });
+}
+bool GeaWebView_canGoForward(GeaWebView self) {
+  bool result = false;
+  runOnMain([&] { auto instance = lookup(self); result = instance && instance->view.canGoForward; });
+  return result;
+}
+void GeaWebView_goForward(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance && instance->view.canGoForward) [instance->view goForward]; });
+}
+void GeaWebView_reload(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) [instance->view reload]; });
+}
+void GeaWebView_stopLoading(GeaWebView self) {
+  runOnMain([&] { auto instance = lookup(self); if (instance) [instance->view stopLoading]; });
+}
+
 void GeaWebView_destroy(GeaWebView self) {
   runOnMain([&] {
     WKWebView *view = nil;
@@ -357,8 +539,16 @@ void GeaWebView_destroy(GeaWebView self) {
       if (found == views().end()) return;
       auto instance = found->second;
       view = instance->view;
+      [view removeObserver:instance->scriptHandler forKeyPath:@"URL" context:GeaWebViewURLObservation];
+      [view removeObserver:instance->scriptHandler forKeyPath:@"loading" context:GeaWebViewLoadingObservation];
       [view.configuration.userContentController removeScriptMessageHandlerForName:@"geastack"];
+      view.navigationDelegate = nil;
       instance->messageHandler = nullptr;
+      instance->navigationStartedHandler = nullptr;
+      instance->navigationCompletedHandler = nullptr;
+      instance->navigationFailedHandler = nullptr;
+      instance->urlChangedHandler = nullptr;
+      instance->loadingChangedHandler = nullptr;
       instance->scriptHandler = nil;
       views().erase(found);
     }
