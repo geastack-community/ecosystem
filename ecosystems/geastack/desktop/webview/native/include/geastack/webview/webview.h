@@ -14,7 +14,7 @@
 struct gea_cpp_value;
 #endif
 
-namespace gea::webview {
+namespace gea_community::webview {
 
 struct GeaWebView {
   double handle = 0;
@@ -34,4 +34,4 @@ void GeaWebView_removeMessageHandler(GeaWebView self);
 void GeaWebView_postMessage(GeaWebView self, std::string json);
 void GeaWebView_destroy(GeaWebView self);
 
-}  // namespace gea::webview
+}  // namespace gea_community::webview
