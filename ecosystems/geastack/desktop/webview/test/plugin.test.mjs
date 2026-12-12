@@ -66,7 +66,7 @@ test('the constructor takes exactly the declared parameter', () => {
 test('every rendered thunk is declared in the header and defined in every backend', () => {
   const rendered = [hostConstructors.get(carrier).emit, ...[...hostMembers.values()].map((member) => member.emit)]
   for (const text of rendered) {
-    const name = text.match(/gea::webview::(GeaWebView_\w+)/)[1]
+    const name = text.match(/gea_community::webview::(GeaWebView_\w+)/)[1]
     assert.match(header, new RegExp(`\\b${name}\\(`), `${name} is not declared in webview.h`)
     for (const [file, source] of Object.entries(sources)) {
       assert.match(source, new RegExp(`\\b${name}\\(`), `${name} is not defined in ${file}`)
