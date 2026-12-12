@@ -143,6 +143,17 @@ controls. Calling back/forward when no history entry exists is a no-op.
 Destroying the WebView clears all callbacks and unregisters native event
 handlers.
 
+## JavaScript evaluation
+
+`evaluateJavaScript(source)` runs trusted source in the current page and returns a `Promise<string>` containing JSON text:
+
+```ts
+const json = await view.evaluateJavaScript('({ title: document.title })')
+const result = JSON.parse(json)
+```
+
+JavaScript exceptions reject the promise. The result must be JSON-serializable; `undefined` is not a JSON value. Evaluation runs with the page's privileges, so evaluate only code you trust. The API does not await a Promise returned by the evaluated script.
+
 ## macOS
 
 The macOS target has no hook for a dependency to add native sources, so the app
