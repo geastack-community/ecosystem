@@ -90,6 +90,12 @@ std::string originOf(NSURL *url) {
   NSString *scheme = url.scheme.lowercaseString;
   if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"]) return {};
   NSString *host = url.host.lowercaseString;
+  // NSURL.host returns an unbracketed IPv6 literal on supported macOS
+  // versions, while the shared Windows parser retains the URL brackets.
+  // Canonicalize both backends to the serialized URL authority form.
+  if ([host containsString:@":"] && ![host hasPrefix:@"["]) {
+    host = [NSString stringWithFormat:@"[%@]", host];
+  }
   NSNumber *port = url.port;
   const NSInteger number = port ? port.integerValue : ([scheme isEqualToString:@"https"] ? 443 : 80);
   NSString *authority = (number == 80 && [scheme isEqualToString:@"http"]) ||
