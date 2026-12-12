@@ -106,8 +106,9 @@ try {
   [Win]::DirectChildren($process.MainWindowHandle) | ForEach-Object { Write-Host "  $_" }
   $classes = [Win]::ChildClasses($process.MainWindowHandle)
   Write-Host "Child window classes: $($classes -join ', ')"
-  if (-not ($classes | Where-Object { $_ -like 'Chrome_*' })) {
-    throw 'no WebView2 (Chrome_*) child window exists: the control was never created'
+  $webViewHosts = @($classes | Where-Object { $_ -eq 'Chrome_WidgetWin_0' })
+  if ($webViewHosts.Count -lt 2) {
+    throw "expected two independent WebView2 host windows, found $($webViewHosts.Count)"
   }
 
   $rect = New-Object Win+RECT
