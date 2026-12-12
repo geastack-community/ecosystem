@@ -305,6 +305,8 @@ void GeaWebView_postMessage(GeaWebView self, std::string json) {
   CoTaskMemFree(source);
   if (!allowed) return;
     const std::wstring wide = L"{\"version\":1,\"payload\":" + gea::windows::text::toWide(json) + L"}";
+  const std::string encoded = toUtf8(wide.c_str());
+  if (encoded.empty() || encoded.size() > 1024 * 1024) return;
   if (FAILED(instance->webview->PostWebMessageAsJson(wide.c_str()))) return;
 }
 
