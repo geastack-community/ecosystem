@@ -148,7 +148,7 @@ test('bridge origins are deny-by-default and message handlers are removed on des
   const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
   assert.match(bridge, /configuredOrigin/)
   assert.match(bridge, /http/)
-  assert.match(bridge, /version: 1/)
+  assert.match(bridge, /"version":1/)
   assert.match(bridge, /1048576/)
   assert.match(sources['native/win32/webview.cpp'], /envelopePrefix/)
   assert.ok(sources['native/win32/webview.cpp'].includes('encoded.size() <= 1024 * 1024'))
