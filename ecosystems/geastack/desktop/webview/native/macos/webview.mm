@@ -8,6 +8,7 @@
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
+#import <CoreFoundation/CoreFoundation.h>
 
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
@@ -97,6 +98,14 @@ std::string originOf(NSURL *url) {
   return [[NSString stringWithFormat:@"%@://%@", scheme, authority] UTF8String] ?: "";
 }
 
+bool isVersionOne(id value) {
+  if (![value isKindOfClass:[NSNumber class]]) return false;
+  CFTypeRef number = (__bridge CFTypeRef)value;
+  if (CFGetTypeID(number) == CFBooleanGetTypeID()) return false;
+  if (CFNumberIsFloatType((CFNumberRef)number)) return false;
+  return [(NSNumber *)value longLongValue] == 1;
+}
+
 bool originAllowed(const Instance &instance, NSURL *url) {
   const std::string origin = originOf(url);
   return !origin.empty() && instance.allowedOrigins.count(origin) != 0;
@@ -180,8 +189,7 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
         !originAllowed(*instance, message.frameInfo.request.URL)) return;
     if (![message.body isKindOfClass:[NSDictionary class]]) return;
     NSDictionary *envelope = (NSDictionary *)message.body;
-    if (![envelope[@"version"] isKindOfClass:[NSNumber class]] ||
-        [envelope[@"version"] integerValue] != 1 || !envelope[@"payload"]) return;
+    if (!isVersionOne(envelope[@"version"]) || !envelope[@"payload"]) return;
     const std::string json = jsonText(envelope);
     if (!json.empty() && json.size() <= 1024 * 1024) instance->messageHandler(json);
   });
