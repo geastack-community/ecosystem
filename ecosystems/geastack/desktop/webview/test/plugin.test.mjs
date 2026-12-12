@@ -152,6 +152,8 @@ test('bridge origins are deny-by-default and message handlers are removed on des
   assert.match(bridge, /1048576/)
   assert.match(sources['native/win32/webview.cpp'], /envelopePrefix/)
   assert.ok(sources['native/win32/webview.cpp'].includes('encoded.size() <= 1024 * 1024'))
+  assert.match(sources['native/win32/webview.cpp'], /const std::string encoded = toUtf8\\(wide\\.c_str\\(\\)\\)/)
+  assert.match(sources['native/win32/webview.cpp'], /encoded\\.size\\(\\) > 1024 \\* 1024/)
   assert.match(sources['native/macos/webview.mm'], /integerValue] != 1/)
   assert.ok(sources['native/macos/webview.mm'].includes('json.size() <= 1024 * 1024'))
   assert.match(sources['native/win32/webview.cpp'], /allowedOrigins\.count\(origin\) != 0/)
