@@ -59,7 +59,7 @@ static void *GeaWebViewLoadingObservation = &GeaWebViewLoadingObservation;
 }
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
  decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
-  if (action.targetFrame && action.targetFrame.isMainFrame) {
+  if (action.targetFrame && action.targetFrame.mainFrame) {
     const WKNavigationType type = action.navigationType;
     self.nextNavigationUserInitiated = type == WKNavigationTypeLinkActivated ||
         type == WKNavigationTypeFormSubmitted || type == WKNavigationTypeFormResubmitted;
