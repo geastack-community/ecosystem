@@ -129,7 +129,7 @@ export class App extends ReactiveComponent {
         return
       }
       if (navigationPhase !== 7 || !isCancelled) {
-        first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected navigation failure: ' + errorCode }))
+        first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected navigation failure: ' + JSON.stringify({ url, errorCode, isCancelled, phase: navigationPhase }) }))
         return
       }
       navigationPhase = 8
@@ -139,7 +139,7 @@ export class App extends ReactiveComponent {
           slowLoadingStarted && slowLoadingStopped && loadingStateMatches
         first.postMessage(JSON.stringify({
           type: navigationVerified ? 'navigation-verified' : 'instance-error',
-          detail: 'navigation lifecycle / browser controls',
+          detail: 'navigation lifecycle / browser controls ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches }),
         }))
       }, 100)
     })
