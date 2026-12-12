@@ -155,6 +155,7 @@ test('bridge origins are deny-by-default and message handlers are removed on des
   assert.ok(sources['native/win32/webview.cpp'].includes('const std::string encoded = toUtf8(wide.c_str())'))
   assert.ok(sources['native/win32/webview.cpp'].includes('encoded.size() > 1024 * 1024'))
   assert.match(sources['native/macos/webview.mm'], /integerValue] != 1/)
+  assert.ok(sources['native/macos/webview.mm'].includes('!envelope[@"payload"]'))
   assert.ok(sources['native/macos/webview.mm'].includes('json.size() <= 1024 * 1024'))
   assert.match(sources['native/win32/webview.cpp'], /allowedOrigins\.count\(origin\) != 0/)
   assert.match(sources['native/macos/webview.mm'], /allowedOrigins\.count\(origin\) != 0/)
@@ -213,4 +214,8 @@ test('the page bridge sends versioned messages and dispatches host payloads', ()
   listeners.get('message')({ data: { version: 2, payload: { type: 'ignored' } } })
   assert.equal(dispatched.length, 1)
   assert.throws(() => window.geastack.postMessage('x'.repeat(1048576)), /1 MiB/)
+  assert.throws(() => window.geastack.postMessage(undefined), /JSON serializable/)
+  const circular = {}
+  circular.self = circular
+  assert.throws(() => window.geastack.postMessage(circular), /circular/i)
 })
