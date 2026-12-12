@@ -108,8 +108,9 @@ bool isVersionOne(id value) {
   if (![value isKindOfClass:[NSNumber class]]) return false;
   CFTypeRef number = (__bridge CFTypeRef)value;
   if (CFGetTypeID(number) == CFBooleanGetTypeID()) return false;
-  if (CFNumberIsFloatType((CFNumberRef)number)) return false;
-  return [(NSNumber *)value longLongValue] == 1;
+  // WebKit may represent a JSON integer as a floating-point NSNumber.
+  // Compare its numeric value rather than its storage representation.
+  return [(NSNumber *)value doubleValue] == 1.0;
 }
 
 bool originAllowed(const Instance &instance, NSURL *url) {
@@ -191,15 +192,7 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
       if (found == views().end()) return;
       instance = found->second;
     }
-    if (!message) {
-      NSLog(@"[GeaWebView] bridge message missing handle= %llu", handle);
-      return;
-    }
-    const std::string sourceOrigin = originOf(message.frameInfo.request.URL);
-    const bool allowed = !sourceOrigin.empty() && instance->allowedOrigins.count(sourceOrigin) != 0;
-    NSLog(@"[GeaWebView] bridge message handle=%llu origin=%s allowed=%d handler=%d",
-          handle, sourceOrigin.c_str(), allowed, instance->messageHandler != nullptr);
-    if (!allowed) return;
+    if (!message || !originAllowed(*instance, message.frameInfo.request.URL)) return;
     auto messageHandler = instance->messageHandler;
     if (!messageHandler) return;
     if (![message.body isKindOfClass:[NSDictionary class]]) {
@@ -207,18 +200,9 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
       return;
     }
     NSDictionary *envelope = (NSDictionary *)message.body;
-    NSDictionary *payload = [envelope[@"payload"] isKindOfClass:[NSDictionary class]] ? envelope[@"payload"] : nil;
-    NSLog(@"[GeaWebView] bridge envelope handle=%llu version=%@ payloadType=%@",
-          handle, envelope[@"version"], payload[@"type"]);
-    if (!isVersionOne(envelope[@"version"]) || !envelope[@"payload"]) {
-      NSLog(@"[GeaWebView] bridge envelope rejected: invalid version or missing payload");
-      return;
-    }
+    if (!isVersionOne(envelope[@"version"]) || !envelope[@"payload"]) return;
     const std::string json = jsonText(envelope);
-    if (!json.empty() && json.size() <= 1024 * 1024) {
-      NSLog(@"[GeaWebView] dispatching bridge callback handle=%llu", handle);
-      messageHandler(json);
-    }
+    if (!json.empty() && json.size() <= 1024 * 1024) messageHandler(json);
   });
 }
 
@@ -349,12 +333,8 @@ void GeaWebView_removeMessageHandler(GeaWebView self) {
 void GeaWebView_postMessage(GeaWebView self, std::string json) {
   runOnMain([&] {
     auto instance = lookup(self);
-    const std::string currentOrigin = instance && instance->view ? originOf(instance->view.URL) : std::string{};
-    const bool allowed = instance && instance->view && !currentOrigin.empty() &&
-                         instance->allowedOrigins.count(currentOrigin) != 0;
-    NSLog(@"[GeaWebView] postMessage handle=%.0f origin=%s allowed=%d",
-          self.handle, currentOrigin.c_str(), allowed);
-    if (!allowed || json.empty() || json.size() > 1024 * 1024) return;
+    if (!instance || !instance->view || !originAllowed(*instance, instance->view.URL) ||
+        json.empty() || json.size() > 1024 * 1024) return;
     NSData *data = [NSData dataWithBytes:json.data() length:json.size()];
     NSError *error = nil;
     id value = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingFragmentsAllowed error:&error];
