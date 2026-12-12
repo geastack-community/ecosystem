@@ -44,6 +44,18 @@ struct Instance {
   bool hasMessageToken = false;
   std::set<std::string> allowedOrigins;
   std::function<void(std::string)> messageHandler;
+  std::function<void(std::string, bool, bool)> navigationStartedHandler;
+  std::function<void(std::string)> navigationCompletedHandler;
+  std::function<void(std::string, int, bool)> navigationFailedHandler;
+  std::function<void(std::string)> urlChangedHandler;
+  std::function<void(bool)> loadingChangedHandler;
+  bool isLoading = false;
+  EventRegistrationToken navigationStartingToken{};
+  EventRegistrationToken navigationCompletedToken{};
+  EventRegistrationToken sourceChangedToken{};
+  bool hasNavigationStartingToken = false;
+  bool hasNavigationCompletedToken = false;
+  bool hasSourceChangedToken = false;
 };
 
 using InstancePtr = std::shared_ptr<Instance>;
@@ -103,6 +115,50 @@ std::wstring bridgeScriptWide() {
 bool originAllowed(const Instance &instance, const std::wstring &url) {
   const std::string origin = bridge::originOf(toUtf8(url.c_str()));
   return !origin.empty() && instance.allowedOrigins.count(origin) != 0;
+}
+
+std::string safeNavigationUrl(const std::string &value) {
+  std::string result = value;
+  const std::size_t scheme = result.find("://");
+  if (scheme != std::string::npos) {
+    const std::size_t authority = scheme + 3;
+    const std::size_t authorityEnd = result.find_first_of("/?#", authority);
+    const std::size_t userInfo = result.find('@', authority);
+    if (userInfo != std::string::npos && (authorityEnd == std::string::npos || userInfo < authorityEnd)) {
+      result.erase(authority, userInfo - authority + 1);
+    }
+  }
+  const std::size_t privateSuffix = result.find_first_of("?#");
+  if (privateSuffix != std::string::npos) result.erase(privateSuffix);
+  return result;
+}
+
+std::string currentUrl(const Instance &instance) {
+  if (!instance.webview) return {};
+  LPWSTR source = nullptr;
+  if (FAILED(instance.webview->get_Source(&source)) || !source) return {};
+  std::string result = toUtf8(source);
+  CoTaskMemFree(source);
+  return result;
+}
+
+void setLoading(const InstancePtr &instance, bool loading) {
+  if (instance->isLoading == loading) return;
+  instance->isLoading = loading;
+  auto callback = instance->loadingChangedHandler;
+  if (callback) callback(loading);
+}
+
+void removeEventHandlers(const InstancePtr &instance) {
+  if (!instance || !instance->webview) return;
+  if (instance->hasMessageToken) instance->webview->remove_WebMessageReceived(instance->messageToken);
+  if (instance->hasNavigationStartingToken) instance->webview->remove_NavigationStarting(instance->navigationStartingToken);
+  if (instance->hasNavigationCompletedToken) instance->webview->remove_NavigationCompleted(instance->navigationCompletedToken);
+  if (instance->hasSourceChangedToken) instance->webview->remove_SourceChanged(instance->sourceChangedToken);
+  instance->hasMessageToken = false;
+  instance->hasNavigationStartingToken = false;
+  instance->hasNavigationCompletedToken = false;
+  instance->hasSourceChangedToken = false;
 }
 
 LONG toPixel(double value) { return static_cast<LONG>(std::lround(value)); }
@@ -222,6 +278,72 @@ double GeaWebView_create(double parentHandle) {
                         return S_OK;
                       }
                       instance->hasMessageToken = true;
+                      const HRESULT startingResult = instance->webview->add_NavigationStarting(
+                          Callback<ICoreWebView2NavigationStartingEventHandler>(
+                              [instance](ICoreWebView2 *, ICoreWebView2NavigationStartingEventArgs *args) -> HRESULT {
+                                if (instance->state != State::Ready || !args) return S_OK;
+                                LPWSTR uri = nullptr;
+                                BOOL redirected = FALSE;
+                                BOOL userInitiated = FALSE;
+                                args->get_Uri(&uri);
+                                args->get_IsRedirected(&redirected);
+                                args->get_IsUserInitiated(&userInitiated);
+                                const std::string url = safeNavigationUrl(toUtf8(uri));
+                                CoTaskMemFree(uri);
+                                auto callback = instance->navigationStartedHandler;
+                                if (callback) callback(url, redirected != FALSE, userInitiated != FALSE);
+                                setLoading(instance, true);
+                                return S_OK;
+                              }).Get(), &instance->navigationStartingToken);
+                      if (FAILED(startingResult)) {
+                        removeEventHandlers(instance);
+                        controller->Close();
+                        instance->state = State::Failed;
+                        return S_OK;
+                      }
+                      instance->hasNavigationStartingToken = true;
+                      const HRESULT completedResult = instance->webview->add_NavigationCompleted(
+                          Callback<ICoreWebView2NavigationCompletedEventHandler>(
+                              [instance](ICoreWebView2 *, ICoreWebView2NavigationCompletedEventArgs *args) -> HRESULT {
+                                if (instance->state != State::Ready || !args) return S_OK;
+                                BOOL success = FALSE;
+                                COREWEBVIEW2_WEB_ERROR_STATUS error = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+                                args->get_IsSuccess(&success);
+                                args->get_WebErrorStatus(&error);
+                                const std::string url = safeNavigationUrl(currentUrl(*instance));
+                                if (success) {
+                                  auto callback = instance->navigationCompletedHandler;
+                                  if (callback) callback(url);
+                                } else {
+                                  auto callback = instance->navigationFailedHandler;
+                                  if (callback) callback(url, static_cast<int>(error),
+                                      error == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED);
+                                }
+                                setLoading(instance, false);
+                                return S_OK;
+                              }).Get(), &instance->navigationCompletedToken);
+                      if (FAILED(completedResult)) {
+                        removeEventHandlers(instance);
+                        controller->Close();
+                        instance->state = State::Failed;
+                        return S_OK;
+                      }
+                      instance->hasNavigationCompletedToken = true;
+                      const HRESULT sourceResult = instance->webview->add_SourceChanged(
+                          Callback<ICoreWebView2SourceChangedEventHandler>(
+                              [instance](ICoreWebView2 *, ICoreWebView2SourceChangedEventArgs *) -> HRESULT {
+                                if (instance->state != State::Ready) return S_OK;
+                                auto callback = instance->urlChangedHandler;
+                                if (callback) callback(safeNavigationUrl(currentUrl(*instance)));
+                                return S_OK;
+                              }).Get(), &instance->sourceChangedToken);
+                      if (FAILED(sourceResult)) {
+                        removeEventHandlers(instance);
+                        controller->Close();
+                        instance->state = State::Failed;
+                        return S_OK;
+                      }
+                      instance->hasSourceChangedToken = true;
                       instance->state = State::Ready;
                       const std::wstring script = bridgeScriptWide();
                       const HRESULT scriptResult = instance->webview->AddScriptToExecuteOnDocumentCreated(
@@ -229,16 +351,35 @@ double GeaWebView_create(double parentHandle) {
                           Callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>(
                               [instance](HRESULT result, LPCWSTR) -> HRESULT {
                                 if (instance->state != State::Ready) return S_OK;
-                                if (FAILED(result)) { instance->state = State::Failed; return S_OK; }
+                                if (FAILED(result)) {
+                                  removeEventHandlers(instance);
+                                  if (instance->controller) instance->controller->Close();
+                                  instance->webview.Reset();
+                                  instance->controller.Reset();
+                                  instance->state = State::Failed;
+                                  return S_OK;
+                                }
                                 instance->bridgeReady = true;
                                 if (instance->hasPendingUrl) {
                                   const HRESULT navigationResult = instance->webview->Navigate(instance->pendingUrl.c_str());
                                   instance->hasPendingUrl = false;
-                                  if (FAILED(navigationResult)) instance->state = State::Failed;
+                                  if (FAILED(navigationResult)) {
+                                    removeEventHandlers(instance);
+                                    if (instance->controller) instance->controller->Close();
+                                    instance->webview.Reset();
+                                    instance->controller.Reset();
+                                    instance->state = State::Failed;
+                                  }
                                 }
                                 return S_OK;
                               }).Get());
-                      if (FAILED(scriptResult)) instance->state = State::Failed;
+                      if (FAILED(scriptResult)) {
+                        removeEventHandlers(instance);
+                        controller->Close();
+                        instance->webview.Reset();
+                        instance->controller.Reset();
+                        instance->state = State::Failed;
+                      }
                       return S_OK;
                     })
                     .Get());
@@ -312,14 +453,105 @@ void GeaWebView_postMessage(GeaWebView self, std::string json) {
   if (FAILED(instance->webview->PostWebMessageAsJson(wide.c_str()))) return;
 }
 
+void GeaWebView_onNavigationStarted(GeaWebView self, std::function<void(std::string, bool, bool)> callback) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->state != State::Closed) instance->navigationStartedHandler = std::move(callback);
+}
+
+void GeaWebView_onNavigationCompleted(GeaWebView self, std::function<void(std::string)> callback) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->state != State::Closed) instance->navigationCompletedHandler = std::move(callback);
+}
+
+void GeaWebView_onNavigationFailed(GeaWebView self, std::function<void(std::string, int, bool)> callback) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->state != State::Closed) instance->navigationFailedHandler = std::move(callback);
+}
+
+void GeaWebView_onUrlChanged(GeaWebView self, std::function<void(std::string)> callback) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->state != State::Closed) instance->urlChangedHandler = std::move(callback);
+}
+
+void GeaWebView_onLoadingChanged(GeaWebView self, std::function<void(bool)> callback) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->state != State::Closed) instance->loadingChangedHandler = std::move(callback);
+}
+
+void GeaWebView_removeNavigationStartedHandler(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance) instance->navigationStartedHandler = nullptr;
+}
+void GeaWebView_removeNavigationCompletedHandler(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance) instance->navigationCompletedHandler = nullptr;
+}
+void GeaWebView_removeNavigationFailedHandler(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance) instance->navigationFailedHandler = nullptr;
+}
+void GeaWebView_removeUrlChangedHandler(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance) instance->urlChangedHandler = nullptr;
+}
+void GeaWebView_removeLoadingChangedHandler(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance) instance->loadingChangedHandler = nullptr;
+}
+
+std::string GeaWebView_getUrl(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  return instance ? currentUrl(*instance) : std::string{};
+}
+
+bool GeaWebView_isLoading(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  return instance && instance->isLoading;
+}
+
+bool GeaWebView_canGoBack(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (!instance || !instance->webview) return false;
+  BOOL value = FALSE;
+  return SUCCEEDED(instance->webview->get_CanGoBack(&value)) && value != FALSE;
+}
+void GeaWebView_goBack(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (!instance || !instance->webview || !GeaWebView_canGoBack(self)) return;
+  instance->webview->GoBack();
+}
+bool GeaWebView_canGoForward(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (!instance || !instance->webview) return false;
+  BOOL value = FALSE;
+  return SUCCEEDED(instance->webview->get_CanGoForward(&value)) && value != FALSE;
+}
+void GeaWebView_goForward(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (!instance || !instance->webview || !GeaWebView_canGoForward(self)) return;
+  instance->webview->GoForward();
+}
+void GeaWebView_reload(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->webview) instance->webview->Reload();
+}
+void GeaWebView_stopLoading(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (instance && instance->webview) instance->webview->Stop();
+}
+
 void GeaWebView_destroy(GeaWebView self) {
   InstancePtr instance = lookup(self);
   if (!instance) return;
   instance->state = State::Closed;
   if (instance->host) claimedHosts().erase(instance->host);
   instance->messageHandler = nullptr;
-  if (instance->webview && instance->hasMessageToken) instance->webview->remove_WebMessageReceived(instance->messageToken);
-  instance->hasMessageToken = false;
+  instance->navigationStartedHandler = nullptr;
+  instance->navigationCompletedHandler = nullptr;
+  instance->navigationFailedHandler = nullptr;
+  instance->urlChangedHandler = nullptr;
+  instance->loadingChangedHandler = nullptr;
+  removeEventHandlers(instance);
   if (instance->controller) instance->controller->Close();
   instance->webview.Reset();
   instance->controller.Reset();

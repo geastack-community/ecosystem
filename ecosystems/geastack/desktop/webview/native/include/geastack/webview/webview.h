@@ -32,6 +32,24 @@ void GeaWebView_clearAllowedOrigins(GeaWebView self);
 void GeaWebView_onMessage(GeaWebView self, std::function<void(std::string)> callback);
 void GeaWebView_removeMessageHandler(GeaWebView self);
 void GeaWebView_postMessage(GeaWebView self, std::string json);
+void GeaWebView_onNavigationStarted(GeaWebView self, std::function<void(std::string, bool, bool)> callback);
+void GeaWebView_onNavigationCompleted(GeaWebView self, std::function<void(std::string)> callback);
+void GeaWebView_onNavigationFailed(GeaWebView self, std::function<void(std::string, int, bool)> callback);
+void GeaWebView_onUrlChanged(GeaWebView self, std::function<void(std::string)> callback);
+void GeaWebView_onLoadingChanged(GeaWebView self, std::function<void(bool)> callback);
+void GeaWebView_removeNavigationStartedHandler(GeaWebView self);
+void GeaWebView_removeNavigationCompletedHandler(GeaWebView self);
+void GeaWebView_removeNavigationFailedHandler(GeaWebView self);
+void GeaWebView_removeUrlChangedHandler(GeaWebView self);
+void GeaWebView_removeLoadingChangedHandler(GeaWebView self);
+std::string GeaWebView_getUrl(GeaWebView self);
+bool GeaWebView_isLoading(GeaWebView self);
+bool GeaWebView_canGoBack(GeaWebView self);
+void GeaWebView_goBack(GeaWebView self);
+bool GeaWebView_canGoForward(GeaWebView self);
+void GeaWebView_goForward(GeaWebView self);
+void GeaWebView_reload(GeaWebView self);
+void GeaWebView_stopLoading(GeaWebView self);
 void GeaWebView_destroy(GeaWebView self);
 
 }  // namespace gea_community::webview

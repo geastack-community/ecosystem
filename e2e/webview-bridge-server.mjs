@@ -3,7 +3,7 @@ import http from 'node:http'
 const host = '127.0.0.1'
 const trustedPort = 43127
 const untrustedPort = 43128
-let result = { status: 'pending', originVerified: false, instances: { a: false, b: false } }
+let result = { status: 'pending', originVerified: false, navigationVerified: false, instances: { a: false, b: false } }
 
 const reportScript = `
   const report = async (status, detail) => {
@@ -52,6 +52,8 @@ ${reportScript}
     const type = event.detail && event.detail.type;
     if (type === 'instance-ack-' + id) {
       report('instance-ack', id);
+    } else if (type === 'navigation-verified' && id === 'a') {
+      report('navigation-verified', 'back, forward, reload, stop, lifecycle callbacks and listener removal verified');
     } else if (type && (type.startsWith('instance-ack-') || type === 'instance-error')) {
       report('failed', 'WebView instance ' + id + ' received an unexpected message: ' + type);
     }
@@ -86,6 +88,25 @@ const handleRequest = (request, response) => {
     response.end(instanceHtml('b'))
     return
   }
+  if (request.method === 'GET' && (request.url === '/navigation-one' || request.url === '/navigation-two') && request.socket.localPort === trustedPort) {
+    const page = request.url === '/navigation-one' ? 'one' : 'two'
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+    response.end(`<!doctype html><meta charset="utf-8"><title>Navigation ${page}</title><body style="margin:0;background:red">${page}</body>`)
+    return
+  }
+  if (request.method === 'GET' && request.url === '/navigation-fail' && request.socket.localPort === trustedPort) {
+    response.writeHead(302, { location: '/navigation-fail', 'cache-control': 'no-store' })
+    response.end()
+    return
+  }
+  if (request.method === 'GET' && request.url === '/navigation-slow' && request.socket.localPort === trustedPort) {
+    setTimeout(() => {
+      if (response.destroyed) return
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+      response.end('<!doctype html><title>Slow navigation</title><body>slow</body>')
+    }, 10000)
+    return
+  }
   if (request.method === 'GET' && request.url === '/untrusted' && request.socket.localPort === untrustedPort) {
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
     response.end(untrustedHtml)
@@ -109,9 +130,11 @@ const handleRequest = (request, response) => {
           result = { ...result, originVerified: true }
         } else if (value.status === 'instance-ack' && (value.detail === 'a' || value.detail === 'b')) {
           result = { ...result, instances: { ...result.instances, [value.detail]: true } }
+        } else if (value.status === 'navigation-verified') {
+          result = { ...result, navigationVerified: true, navigationDetail: value.detail }
         }
-        if (result.status !== 'failed' && result.originVerified && result.instances.a && result.instances.b) {
-          result = { ...result, status: 'passed', detail: 'bidirectional messaging, origin isolation, and two-WebView instance isolation verified' }
+        if (result.status !== 'failed' && result.originVerified && result.instances.a && result.instances.b && result.navigationVerified) {
+          result = { ...result, status: 'passed', detail: 'bidirectional messaging, origin isolation, two-WebView instance isolation, navigation lifecycle and browser controls verified' }
         }
         response.writeHead(204)
         response.end()
