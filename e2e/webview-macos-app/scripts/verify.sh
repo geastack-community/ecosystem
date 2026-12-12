@@ -42,6 +42,12 @@ log show --last 2m --style compact --predicate 'eventMessage CONTAINS "[GeaWebVi
 cat artifacts/webview.log
 
 fail=0
+view_count=$(grep -c '\[GeaWebView\] create parentBounds=' artifacts/webview.log || true)
+echo "WKWebView instances created: $view_count"
+if [ "$view_count" -lt 2 ]; then
+  echo "FAILED: expected two independent WKWebView instances"
+  fail=1
+fi
 if ! pgrep -f "$exe" > /dev/null; then
   echo "FAILED: the app is not running (it exited or never started)"
   fail=1
