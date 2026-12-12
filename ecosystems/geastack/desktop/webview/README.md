@@ -120,8 +120,9 @@ view.onUrlChanged((url) => console.log('URL:', url))
 view.onLoadingChanged((isLoading) => console.log('loading:', isLoading))
 ```
 
-`onNavigationCompleted` is emitted only for successful navigations;
-unsuccessful or cancelled navigations use `onNavigationFailed`. Its `errorCode`
+`onNavigationCompleted` is emitted when the WebView finishes a navigation;
+HTTP 4xx/5xx responses can still complete successfully at the browser level.
+Unsuccessful or cancelled navigations use `onNavigationFailed`. Its `errorCode`
 is the platform-native WebView2 error-status value on Windows and the
 `NSError.code` value on macOS; do not assume the numeric spaces are identical.
 Cancellation is reported when the platform identifies it (WebView2's
