@@ -61,6 +61,7 @@ export const hostMembers = new Map([
   method('goForward', 0),
   method('reload', 0),
   method('stopLoading', 0),
+  method('evaluateJavaScript', 1),
   method('destroy', 0),
 ])
 export const declarationModules = new Set(['@geastack-community/webview'])
