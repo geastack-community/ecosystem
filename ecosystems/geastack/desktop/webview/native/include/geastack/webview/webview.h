@@ -6,6 +6,7 @@
 #endif
 
 #include <functional>
+#include <gea_runtime.h>
 #include <string>
 
 #ifdef _WIN32
@@ -50,6 +51,7 @@ bool GeaWebView_canGoForward(GeaWebView self);
 void GeaWebView_goForward(GeaWebView self);
 void GeaWebView_reload(GeaWebView self);
 void GeaWebView_stopLoading(GeaWebView self);
+gea::Promise<std::string> GeaWebView_evaluateJavaScript(GeaWebView self, std::string source);
 void GeaWebView_destroy(GeaWebView self);
 
 }  // namespace gea_community::webview
