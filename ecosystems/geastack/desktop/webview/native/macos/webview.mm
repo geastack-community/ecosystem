@@ -185,13 +185,14 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
       if (found == views().end()) return;
       instance = found->second;
     }
-    if (!message || !instance->messageHandler ||
-        !originAllowed(*instance, message.frameInfo.request.URL)) return;
+    if (!message || !originAllowed(*instance, message.frameInfo.request.URL)) return;
+    auto messageHandler = instance->messageHandler;
+    if (!messageHandler) return;
     if (![message.body isKindOfClass:[NSDictionary class]]) return;
     NSDictionary *envelope = (NSDictionary *)message.body;
     if (!isVersionOne(envelope[@"version"]) || !envelope[@"payload"]) return;
     const std::string json = jsonText(envelope);
-    if (!json.empty() && json.size() <= 1024 * 1024) instance->messageHandler(json);
+    if (!json.empty() && json.size() <= 1024 * 1024) messageHandler(json);
   });
 }
 
