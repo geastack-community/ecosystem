@@ -19,6 +19,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <stdexcept>
 #include <utility>
 #include <unordered_map>
 
@@ -544,6 +545,45 @@ void GeaWebView_stopLoading(GeaWebView self) {
       [instance->view stopLoading];
     }
   });
+}
+
+gea::Promise<std::string> GeaWebView_evaluateJavaScript(GeaWebView self, std::string source) {
+  gea::Promise<std::string> promise;
+  runOnMain([&] {
+    auto instance = lookup(self);
+    if (!instance || !instance->view) {
+      promise.reject(std::make_exception_ptr(std::runtime_error("WebView is not available")));
+      return;
+    }
+    NSString *script = [[NSString alloc] initWithBytes:source.data()
+                                               length:source.size()
+                                             encoding:NSUTF8StringEncoding];
+    if (!script) {
+      promise.reject(std::make_exception_ptr(std::runtime_error("JavaScript source is not valid UTF-8")));
+      return;
+    }
+    [instance->view evaluateJavaScript:script completionHandler:^(id value, NSError *error) {
+      if (error) {
+        const char *message = error.localizedDescription.UTF8String;
+        promise.reject(std::make_exception_ptr(std::runtime_error(message ? message : "JavaScript evaluation failed")));
+        return;
+      }
+      if (!value) {
+        promise.reject(std::make_exception_ptr(std::runtime_error("JavaScript result is undefined")));
+        return;
+      }
+      NSError *serializationError = nil;
+      NSData *data = [NSJSONSerialization dataWithJSONObject:value
+                                                     options:NSJSONWritingFragmentsAllowed
+                                                       error:&serializationError];
+      if (!data || serializationError) {
+        promise.reject(std::make_exception_ptr(std::runtime_error("JavaScript result is not JSON-serializable")));
+        return;
+      }
+      promise.resolve(std::string(static_cast<const char *>(data.bytes), data.length));
+    }];
+  });
+  return promise;
 }
 
 void GeaWebView_destroy(GeaWebView self) {
