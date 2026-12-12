@@ -3,7 +3,7 @@
 #include <set>
 #include <string>
 
-namespace gea::webview::bridge {
+namespace gea_community::webview::bridge {
 
 // Return the serialized origin (scheme + authority), or an empty string for
 // malformed URLs. Paths, queries and fragments are intentionally excluded.
@@ -80,4 +80,4 @@ inline constexpr char injectedScript[] = R"GEA(
 })();
 )GEA";
 
-}  // namespace gea::webview::bridge
+}  // namespace gea_community::webview::bridge
