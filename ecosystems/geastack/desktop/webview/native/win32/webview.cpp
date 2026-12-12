@@ -25,7 +25,7 @@
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
 
-namespace gea::webview {
+namespace gea_community::webview {
 namespace {
 
 enum class State { Creating, Ready, Failed, Closed };
@@ -326,4 +326,4 @@ void GeaWebView_destroy(GeaWebView self) {
   gea::windows::handles::release(self.handle);
 }
 
-}  // namespace gea::webview
+}  // namespace gea_community::webview
