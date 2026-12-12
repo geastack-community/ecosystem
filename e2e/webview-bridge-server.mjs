@@ -95,7 +95,7 @@ const handleRequest = (request, response) => {
     return
   }
   if (request.method === 'GET' && request.url === '/navigation-fail' && request.socket.localPort === trustedPort) {
-    response.writeHead(302, { location: '/navigation-fail', 'cache-control': 'no-store' })
+    response.writeHead(302, { location: 'http://127.0.0.1:43129/unreachable', 'cache-control': 'no-store' })
     response.end()
     return
   }
