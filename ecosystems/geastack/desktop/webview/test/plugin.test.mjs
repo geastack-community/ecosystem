@@ -28,7 +28,7 @@ function countParameters(parameters) {
   return parameters.trim() === '' ? 0 : commas + 1
 }
 
-const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string)$/gm)]
+const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string|Promise<string>)$/gm)]
   .map(([, name, parameters]) => [name, countParameters(parameters)])
 
 test('registration accepts only Windows and macOS desktop targets', () => {
@@ -68,6 +68,11 @@ test('every declared method has a host member with the same arity', () => {
     [...hostMembers.keys()].map((key) => key.slice(carrier.length + 1)).sort(),
   )
   for (const [name, arity] of declaredMethods) assert.equal(hostMembers.get(`${carrier}.${name}`).arity, arity, name)
+})
+
+test('JavaScript evaluation has a Promise<string> declaration and native thunk', () => {
+  assert.match(declaration, /evaluateJavaScript\\(source: string\\): Promise<string>/)
+  assert.match(header, /gea::Promise<std::string> GeaWebView_evaluateJavaScript/)
 })
 
 test('the constructor takes exactly the declared parameter', () => {
