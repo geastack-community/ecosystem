@@ -167,6 +167,19 @@ test('bridge origins are deny-by-default and message handlers are removed on des
 })
 
 
+test('Windows and macOS normalize IPv6 origins to the same bracketed authority form', () => {
+  const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
+  const macos = sources['native/macos/webview.mm']
+
+  // The shared Windows parser keeps IPv6 URL brackets in its authority.
+  assert.match(bridge, /authority = url\.substr\(start/)
+  // NSURL.host may omit those brackets; the macOS backend restores them
+  // before constructing the origin used by the same exact-match allowlist.
+  assert.match(macos, /\[host containsString:@":"\]/)
+  assert.match(macos, /\[host hasPrefix:@"\["\]/)
+  assert.match(macos, /\[NSString stringWithFormat:@"\[%@\]", host\]/)
+})
+
 test('bridge installation and delivery are isolated per WebView and respect lifecycle', () => {
   const bridge = readFileSync(new URL('native/include/geastack/webview/bridge.h', root), 'utf8')
   const windows = sources['native/win32/webview.cpp']
