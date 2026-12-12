@@ -6,12 +6,18 @@
 #endif
 
 #include <functional>
-#include <gea_runtime.h>
 #include <string>
 
 #ifdef _WIN32
+// Include the Windows host declarations first. They define GEA_HOST_DECLARED
+// and include the real embedded host types before gea_runtime.h can emit
+// stand-in NativeHandle aliases with the same names.
 #include "gea/windows/native_bridge.h"
-#else
+#endif
+
+#include <gea_runtime.h>
+
+#ifndef _WIN32
 struct gea_cpp_value;
 #endif
 
