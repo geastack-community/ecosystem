@@ -181,7 +181,7 @@ void dispatchScriptMessage(unsigned long long handle, WKScriptMessage *message) 
     if (![message.body isKindOfClass:[NSDictionary class]]) return;
     NSDictionary *envelope = (NSDictionary *)message.body;
     if (![envelope[@"version"] isKindOfClass:[NSNumber class]] ||
-        [envelope[@"version"] integerValue] != 1) return;
+        [envelope[@"version"] integerValue] != 1 || !envelope[@"payload"]) return;
     const std::string json = jsonText(envelope);
     if (!json.empty() && json.size() <= 1024 * 1024) instance->messageHandler(json);
   });
