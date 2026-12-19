@@ -12,12 +12,5 @@
     "composite": true,
     "stripInternal": true,
     "types": ["node"]
-  },
-  "files": [],
-  "references": [
-    { "path": "./ecosystems/geajs/a11y" },
-    { "path": "./ecosystems/geajs/form" },
-    { "path": "./ecosystems/geajs/query" },
-    { "path": "./ecosystems/geajs/utils" }
-  ]
+  }
 }
