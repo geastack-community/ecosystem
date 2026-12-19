@@ -16,10 +16,15 @@
   "files": [
     "dist"
   ],
+  "geastackBuild": {
+    "entries": {
+      ".": "src/index.ts"
+    }
+  },
   "scripts": {
-    "build": "pnpm build:js && pnpm build:dts",
-    "build:js": "esbuild src/index.ts --bundle --packages=external --minify --format=cjs --outfile=dist/index.cjs && esbuild src/index.ts --bundle --packages=external --minify --format=esm --outfile=dist/index.js",
-    "build:dts": "dts-bundle-generator -o dist/index.d.ts src/index.ts --no-check",
+    "build": "node ../../../scripts/build-geajs-library.mjs",
+    "build:js": "node ../../../scripts/build-geajs-library.mjs js",
+    "build:dts": "node ../../../scripts/build-geajs-library.mjs types",
     "prepublishOnly": "pnpm build"
   },
   "keywords": [
