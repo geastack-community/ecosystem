@@ -5,19 +5,6 @@
 > project to use the 'GeaStack Community' name and associated
 > geastack-community domain and package namespace.
 
-The definitive, **Zero-Hooks** accessibility (a11y) and focus-management library for **Gea (`@geajs/core`)**.
-
-Designed from the ground up to respect Gea's core philosophy: **No Hooks, pure Object-Oriented Programming (OOP), and explicit resource management.**
-
-## Features
-
-* **📦 Zero Hooks, 100% Gea-Idiomatic**: Built using pure JS Classes and Component Mixins. No implicit reactive magic.
-* **⌨️ Robust Focus Trapping**: Locks keyboard focus within modals, dialogs, or drawers, supporting Tab and Shift+Tab looping and blocking focus escape.
-* **🥞 Multi-Modal Nesting Support**: Manages a global focus stack (`trapStack`) seamlessly. Opening multiple nested dialogs or drawers won't break focus restoration or trapping.
-* **🔊 Framework-Agnostic Screen Reader Announcements**: Dynamically injects and manages `aria-live` regions to reliably broadcast updates to screen readers.
-* **🚪 Escape Key Handling**: Optional built-in `onEscape` callback for clean dismissal.
-* **🧹 Auto-Cleanup**: Automatically tears down global event listeners, resets state, and restores focus to the previously active element upon component disposal.
-
 ## Installation
 
 ```bash
@@ -38,7 +25,7 @@ export default class ModalDialog extends withA11y(Component) {
   a11y!: GeaA11y;
 
   created() {
-    // 💡 Creates an a11y instance. Automatically cleaned up when the component is disposed.
+    // Creates an a11y instance. Automatically cleaned up when the component is disposed.
     this.a11y = this.createA11y({
       trapFocus: true,
       autoFocus: true,

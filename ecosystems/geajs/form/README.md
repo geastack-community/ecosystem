@@ -5,18 +5,6 @@
 > project to use the 'GeaStack Community' name and associated
 > geastack-community domain and package namespace.
 
-The definitive, **Zero-Hooks** form-state, validation, and submission library for **Gea (`@geajs/core`)**.
-
-Designed from the ground up to respect Gea's core philosophy: **No Hooks, pure Object-Oriented Programming (OOP), and explicit resource management.**
-
-## Features
-
-- **📦 Zero Hooks, 100% Gea-Idiomatic**: Built using pure JS Classes and Component Mixins. No implicit reactive magic.
-- **✅ Composable Field Validators**: Attach one or many async-capable validators per field; run on `change`, `blur`, or `submit`.
-- **🔁 Race-Safe Async Validation**: Per-field validation tokens ensure a stale, slow validator can never overwrite a newer result.
-- **🧮 Derived Form State**: `isValid`, `dirty`, and `touched` are tracked automatically as fields change.
-- **🧹 Auto-Cleanup**: Forms created via `this.createForm` are automatically torn down when the component is disposed.
-
 ## Installation
 
 ```bash
@@ -42,7 +30,7 @@ export default class LoginPage extends withForm(Component) {
   loginForm!: GeaForm<LoginValues>;
 
   created() {
-    // 💡 Creates a form store. Automatically cleaned up when the component is disposed.
+    // Creates a form store. Automatically cleaned up when the component is disposed.
     this.loginForm = this.createForm<LoginValues>({
       email: {
         initialValue: '',

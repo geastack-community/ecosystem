@@ -5,18 +5,6 @@
 > project to use the 'GeaStack Community' name and associated
 > geastack-community domain and package namespace.
 
-The definitive, **Zero-Hooks** data-fetching, caching, and state-synchronization library for **Gea (`@geajs/core`)**.
-
-Designed from the ground up to respect Gea's core philosophy: **No Hooks, pure Object-Oriented Programming (OOP), and explicit resource management.**
-
-## Features
-
-- **📦 Zero Hooks, 100% Gea-Idiomatic**: Built using pure JS Classes and Component Mixins. No implicit reactive magic.
-- **🔄 Multi-Instance Synchronization**: Share the same `queryKey` across multiple components. Data, loading states, and errors stay perfectly synced.
-- **🛡️ Race Condition & Deduplication**: Prevents duplicate network requests. If multiple components request the same key simultaneously, only one network request is made.
-- **⏳ Dynamic Stale-Time Management**: Intelligently recalculates remaining cache lifetime when new components mount.
-- **🧹 Auto-Cleanup**: Window focus listeners, polling intervals, and state transitions are automatically torn down when components are disposed.
-
 ## Installation
 
 ```bash
@@ -41,7 +29,7 @@ export default class UserProfile extends withQuery(Component) {
   userQuery!: GeaQuery<User>;
 
   created() {
-    // 💡 Creates a query store. Automatically cleaned up when the component is disposed.
+    // Creates a query store. Automatically cleaned up when the component is disposed.
     this.userQuery = this.createQuery(
       'userData',
       () => fetch('/api/user').then((res) => res.json()),
