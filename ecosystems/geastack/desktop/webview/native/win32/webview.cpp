@@ -10,17 +10,22 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <wrl.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Data.Json.h>
 
 #include <cmath>
 #include <cstdint>
 #include <cwchar>
 #include <memory>
+#include <stdexcept>
 #include <set>
 #include <functional>
 #include <string>
 #include <utility>
 
 #include "WebView2.h"
+
+#pragma comment(lib, "windowsapp.lib")
 
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
@@ -544,6 +549,57 @@ void GeaWebView_stopLoading(GeaWebView self) {
     instance->stopRequested = true;
     instance->webview->Stop();
   }
+}
+
+gea::Promise<std::string> GeaWebView_evaluateJavaScript(GeaWebView self, std::string source) {
+  gea::Promise<std::string> promise;
+  auto instance = lookup(self);
+  if (!instance || instance->state != State::Ready || !instance->webview) {
+    promise.reject(std::make_exception_ptr(std::runtime_error("WebView is not ready")));
+    return promise;
+  }
+  // ExecuteScript collapses exceptions and serialization failures into JSON null.
+  // Evaluate the original source in the page and read the typed DevTools result.
+  using winrt::Windows::Data::Json::JsonObject;
+  using winrt::Windows::Data::Json::JsonValue;
+  try {
+    JsonObject parameters;
+    parameters.Insert(L"expression", JsonValue::CreateStringValue(gea::windows::text::toWide(source)));
+    parameters.Insert(L"returnByValue", JsonValue::CreateBooleanValue(true));
+    parameters.Insert(L"allowUnsafeEvalBlockedByCSP", JsonValue::CreateBooleanValue(false));
+    const HRESULT status = instance->webview->CallDevToolsProtocolMethod(
+        L"Runtime.evaluate", parameters.Stringify().c_str(),
+        Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
+            [promise](HRESULT status, LPCWSTR json) mutable -> HRESULT {
+              try {
+                if (FAILED(status) || !json) throw std::runtime_error("JavaScript evaluation failed");
+                const auto response = JsonObject::Parse(json);
+                if (response.HasKey(L"exceptionDetails")) throw std::runtime_error("JavaScript evaluation failed");
+                const auto result = response.GetNamedObject(L"result");
+                const auto type = result.GetNamedString(L"type");
+                if (type == L"undefined") {
+                  promise.resolve("null");
+                } else if (type == L"number" && result.HasKey(L"unserializableValue")) {
+                  // DevTools reports -0 and non-finite numbers separately from JSON values.
+                  const auto number = result.GetNamedString(L"unserializableValue");
+                  promise.resolve(number == L"-0" ? "0" : "null");
+                } else if (type == L"function" || !result.HasKey(L"value")) {
+                  throw std::runtime_error("JavaScript result is not JSON-serializable");
+                } else {
+                  promise.resolve(toUtf8(result.GetNamedValue(L"value").Stringify().c_str()));
+                }
+              } catch (const winrt::hresult_error &) {
+                promise.reject(std::make_exception_ptr(std::runtime_error("Invalid JavaScript evaluation response")));
+              } catch (const std::runtime_error &) {
+                promise.reject(std::current_exception());
+              }
+              return S_OK;
+            }).Get());
+    if (FAILED(status)) promise.reject(std::make_exception_ptr(std::runtime_error("Could not start JavaScript evaluation")));
+  } catch (const winrt::hresult_error &) {
+    promise.reject(std::make_exception_ptr(std::runtime_error("Could not start JavaScript evaluation")));
+  }
+  return promise;
 }
 
 void GeaWebView_destroy(GeaWebView self) {

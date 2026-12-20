@@ -17,6 +17,25 @@ const maybeStartNavigationTest = () => {
   }
 }
 
+async function evaluationRejects(view: GeaWebView, source: string): Promise<boolean> {
+  try {
+    await view.evaluateJavaScript(source)
+    return false
+  } catch {
+    return true
+  }
+}
+
+async function verifyEvaluation(view: GeaWebView): Promise<boolean> {
+  const value = await view.evaluateJavaScript('const number = 42; ({ number })')
+  return JSON.parse(value).number === 42 &&
+    (await view.evaluateJavaScript('null')) === 'null' &&
+    (await view.evaluateJavaScript('undefined')) === 'null' &&
+    (await evaluationRejects(view, 'throw new Error("evaluation failed")')) &&
+    (await evaluationRejects(view, 'const cycle = {}; cycle.self = cycle; cycle')) &&
+    (await evaluationRejects(view, '1n'))
+}
+
 export class App extends ReactiveComponent {
   onAfterRender() {
     const first = new GeaWebView(mainWindowHandle())
@@ -58,12 +77,16 @@ export class App extends ReactiveComponent {
     secondView = second
     second.setFrame(400, 0, 400, 600)
     second.allowOrigin(TRUSTED_ORIGIN)
-    second.onMessage((json) => {
+    second.onMessage(async (json) => {
       try {
         const envelope = JSON.parse(json)
         if (envelope.version !== 1) return
         const payload = envelope.payload
         if (payload?.type === 'instance-ready' && payload.id === 'b') {
+          if (!(await verifyEvaluation(second))) {
+            first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected JavaScript evaluation result' }))
+            return
+          }
           secondInstanceReady = true
           second.postMessage(JSON.stringify({ type: 'instance-ack-b' }))
           maybeStartNavigationTest()
