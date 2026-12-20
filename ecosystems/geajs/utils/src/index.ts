@@ -23,7 +23,6 @@ export type Mixin = (Base: any) => any;
 
 export type CreatorName<K extends string, D extends string> = string extends K ? D : K;
 
-
 /**
  * Use this when applying multiple mixins.
  *
@@ -31,6 +30,7 @@ export type CreatorName<K extends string, D extends string> = string extends K ?
  * The number of mixins is not limited.
  *
  * @param args Mixin functions followed by the base class.
+ * @returns A class created by combining all the specified mixins.
  *
  * @example
  * ```ts
@@ -66,5 +66,5 @@ export function withMixins<B extends AnyConstructor, M extends ((Base: B) => Any
 ): UnionMixins<M, B> {
     const base = args[args.length - 1] as B;
     const mixins = args.slice(0, -1) as Mixin[];
-    return mixins.reduceRight((cur, mixin) => mixin(cur), base) as any;
+    return mixins.reduceRight((cur, mixin) => mixin(cur), base);
 }
