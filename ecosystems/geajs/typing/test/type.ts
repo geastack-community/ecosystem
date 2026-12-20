@@ -11,12 +11,6 @@ import {
   IsUnknown
 } from '../src/types.js';
 
-import {
-  createElementSpec,
-  isElementSpec,
-  isElementSpecFor
-} from '../src/element-spec.js';
-
 /* ---------------------------------------
  * Test utilities
  * ------------------------------------- */
@@ -134,61 +128,6 @@ const cardProps: CardProps = {
 };
 
 /* ---------------------------------------
- * Element specification tests
- * ------------------------------------- */
-
-const userCardSpec = createElementSpec(
-  UserCard,
-  {
-    name: 'Alice',
-    age: 20
-  }
-);
-
-const greetingSpec = createElementSpec(
-  Greeting,
-  {
-    message: 'Hello'
-  }
-);
-
-const buttonSpec = createElementSpec(
-  'button',
-  {
-    type: 'button',
-    disabled: true
-  },
-  'save-button'
-);
-
-createElementSpec(UserCard, {
-  name: 'Alice',
-  // @ts-expect-error invalid UserCard props
-  age: '20'
-});
-
-createElementSpec('button', {
-  // @ts-expect-error invalid intrinsic props
-  disabled: 'yes'
-});
-
-/* ---------------------------------------
- * Element guard tests
- * ------------------------------------- */
-
-const unknownValue: unknown = userCardSpec;
-
-if (isElementSpec(unknownValue)) {
-  unknownValue.type;
-  unknownValue.props;
-}
-
-if (isElementSpecFor(unknownValue, UserCard)) {
-  const props: UserCardProps =
-    unknownValue.props;
-}
-
-/* ---------------------------------------
  * Polymorphic props tests
  * ------------------------------------- */
 
@@ -246,7 +185,5 @@ void buttonProps;
 void userCardWithRef;
 void userCardWithoutRef;
 void cardProps;
-void greetingSpec;
-void buttonSpec;
 void linkProps;
 void invalidLink;

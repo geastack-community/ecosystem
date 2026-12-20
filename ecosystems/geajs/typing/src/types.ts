@@ -46,13 +46,6 @@ export type ComponentProps<
         : never;
 
 /**
- * Alias for ComponentProps.
- */
-export type PropsOf<
-  T extends ElementType
-> = ComponentProps<T>;
-
-/**
  * Gea-compatible renderable values.
  *
  * Mirrors the runtime Renderable union:
@@ -92,18 +85,6 @@ export type PropsWithoutRef<
 
 /**
  * Gets the instance type of a class component.
- */
-export type ClassComponentInstance<
-  T extends ElementType
-> =
-  T extends abstract new (
-    ...args: any[]
-  ) => infer Instance
-    ? Instance
-    : never;
-
-/**
- * Alias for ClassComponentInstance.
  *
  * This is intentionally limited to class components.
  * Gea's intrinsic element ref is typed as any,
@@ -111,7 +92,12 @@ export type ClassComponentInstance<
  */
 export type ElementRef<
   T extends ElementType
-> = ClassComponentInstance<T>;
+> =
+  T extends abstract new (
+    ...args: any[]
+  ) => infer Instance
+    ? Instance
+    : never;
 
 /**
  * Props with class component ref support.
@@ -125,7 +111,7 @@ export type ComponentPropsWithRef<
   T extends abstract new (
     ...args: any[]
   ) => infer Instance
-    ? Omit<ComponentProps<T>, 'ref'> & {
+    ? ComponentPropsWithoutRef<T> & {
         ref?: Instance;
       }
     : ComponentProps<T>;
@@ -136,7 +122,7 @@ export type ComponentPropsWithRef<
 export type ComponentPropsWithoutRef<
   T extends ElementType
 > =
-  Omit<ComponentProps<T>, 'ref'>;
+  PropsWithoutRef<ComponentProps<T>>;
 
 /**
  * Simplifies intersections and mapped types.
@@ -181,14 +167,6 @@ export type DistributivePick<
   T extends unknown
     ? Pick<T, Extract<keyof T, K>>
     : never;
-
-/**
- * Overrides selected properties.
- */
-export type OverrideProps<
-  Base extends object,
-  Override extends object
-> = Merge<Base, Override>;
 
 /**
  * Optional property keys.
@@ -254,13 +232,6 @@ export type EventHandler<
 }['bivarianceHack'];
 
 /**
- * Function component type.
- */
-export type FunctionComponent<
-  P extends object = Record<string, unknown>
-> = (props: P) => any;
-
-/**
  * Props for polymorphic components.
  *
  * The `as` property selects the underlying
@@ -282,34 +253,17 @@ export type PolymorphicProps<
   >;
 
 /**
- * Returns the keys of a type.
- */
-export type PropsKeys<
-  T extends object
-> = keyof T;
-
-/**
- * Returns the value type of a property.
- */
-export type PropValue<
-  T,
-  K extends keyof T
-> = T[K];
-
-/**
  * Creates a type with all properties readonly.
  */
 export type DeepReadonly<T> =
   T extends (...args: any[]) => any
     ? T
-    : T extends readonly (infer U)[]
-      ? readonly DeepReadonly<U>[]
-      : T extends object
-        ? {
-            readonly [K in keyof T]:
-              DeepReadonly<T[K]>;
-          }
-        : T;
+    : T extends object
+      ? {
+          readonly [K in keyof T]:
+            DeepReadonly<T[K]>;
+        }
+      : T;
 
 /**
  * Creates a type with all properties mutable.
@@ -317,11 +271,9 @@ export type DeepReadonly<T> =
 export type DeepMutable<T> =
   T extends (...args: any[]) => any
     ? T
-    : T extends readonly (infer U)[]
-      ? DeepMutable<U>[]
-      : T extends object
-        ? {
-            -readonly [K in keyof T]:
-              DeepMutable<T[K]>;
-          }
-        : T;
+    : T extends object
+      ? {
+          -readonly [K in keyof T]:
+            DeepMutable<T[K]>;
+        }
+      : T;
