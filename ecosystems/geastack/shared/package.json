@@ -1,5 +1,6 @@
 {
   "name": "@geastack-community/ecosystem-shared-geastack",
+  "private": true,
   "version": "0.0.1",
   "type": "module",
   "exports": {
@@ -12,6 +13,7 @@
   "files": [
     "dist"
   ],
+  "sideEffects": false,
   "scripts": {
     "build": "pkgroll",
     "dev": "pkgroll --watch"

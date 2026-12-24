@@ -1,8 +1,4 @@
-function nativeOnly(name) {
-  throw new Error(
-    `@geastack-community/webview ${name} is native-only and must be lowered by @geastack-community/webview/geatsc-plugin.`,
-  )
-}
+import { nativeOnly } from '@geastack-community/ecosystem-shared-geastac/native-only';
 
 export class GeaWebView {
   constructor() {
