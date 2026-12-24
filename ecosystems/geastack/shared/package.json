@@ -5,8 +5,8 @@
   "type": "module",
   "exports": {
     "./native-only": {
-      "types": "./dist/native-only.d.ts",
-      "import": "./dist/native-only.js",
+      "types": "./dist/native-only.d.mts",
+      "import": "./dist/native-only.mjs",
       "require": "./dist/native-only.cjs"
     }
   },
