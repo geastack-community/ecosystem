@@ -74,9 +74,6 @@ importers:
 
   ecosystems/geastack/desktop/webview:
     dependencies:
-      '@geastack-community/ecosystem-shared-geastack':
-        specifier: workspace:*
-        version: link:../../shared
       '@geastack/compiler':
         specifier: ^1.0.36
         version: 1.0.101(@geastack/geatsc-plugin-gea@0.1.21)

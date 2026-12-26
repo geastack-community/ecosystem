@@ -55,9 +55,6 @@
       "optional": true
     }
   },
-  "dependencies": {
-    "@geastack-community/ecosystem-shared-geastack": "workspace:*"
-  },
   "keywords": [
     "gea",
     "geastack",

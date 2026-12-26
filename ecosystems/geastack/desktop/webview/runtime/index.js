@@ -1,18 +1,20 @@
-import { nativeOnly } from '@geastack-community/ecosystem-shared-geastac/native-only';
-
-const PACKAGE_NAME = 'webview';
+function nativeOnly(name) {
+  throw new Error(
+    `@geastack-community/webview ${name} is native-only and must be lowered by @geastack-community/webview/geatsc-plugin.`,
+  )
+}
 
 export class GeaWebView {
   constructor() {
-    nativeOnly(PACKAGE_NAME, 'new GeaWebView')
+    nativeOnly('new GeaWebView')
   }
   navigate() {
-    return nativeOnly(PACKAGE_NAME, 'GeaWebView.navigate')
+    return nativeOnly('GeaWebView.navigate')
   }
   setFrame() {
-    return nativeOnly(PACKAGE_NAME, 'GeaWebView.setFrame')
+    return nativeOnly('GeaWebView.setFrame')
   }
   destroy() {
-    return nativeOnly(PACKAGE_NAME, 'GeaWebView.destroy')
+    return nativeOnly('GeaWebView.destroy')
   }
 }
