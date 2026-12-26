@@ -22,9 +22,8 @@
     }
   },
   "scripts": {
-    "build": "node ../../../scripts/build-geajs-library.mjs",
-    "build:js": "node ../../../scripts/build-geajs-library.mjs js",
-    "build:dts": "node ../../../scripts/build-geajs-library.mjs types",
+    "build": "pkgroll",
+    "dev": "pkgroll --watch",
     "prepublishOnly": "pnpm build"
   },
   "keywords": [

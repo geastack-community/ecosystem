@@ -1,0 +1,32 @@
+{
+  "name": "@geastack-community/ecosystem-shared-geastack",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "exports": {
+    "./native-only": {
+      "types": "./dist/native-only.d.mts",
+      "import": "./dist/native-only.mjs",
+      "require": "./dist/native-only.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "pkgroll",
+    "dev": "pkgroll --watch"
+  },
+  "author": "GeaStack Community",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geastack-community/ecosystem.git",
+    "directory": "ecosystems/geastack/shared"
+  },
+  "bugs": {
+    "url": "https://github.com/geastack-community/ecosystem/issues"
+  },
+  "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geastack/shared#readme"
+}
