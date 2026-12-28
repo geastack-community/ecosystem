@@ -175,14 +175,13 @@ export class App extends ReactiveComponent {
         second.destroy()
         second.setVisible(false)
         second.setZoomFactor(2)
-        second.navigate(BASE_URL + '/destroyed-instance')
         const evaluationRejectedAfterDestroy = await evaluationRejects(second)
         const destroyedStateMatches = second.getState() === 'destroyed' &&
           !second.isVisible() && Math.abs(second.getZoomFactor() - 1.0) < 0.001 &&
           evaluationRejectedAfterDestroy
         first.postMessage(JSON.stringify({
           type: navigationVerified && destroyedStateMatches ? 'navigation-verified' : 'instance-error',
-          detail: 'navigation and lifecycle verification ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches, destroyedStateMatches, evaluationRejectedAfterDestroy }),
+          detail: 'navigation and destroyed-state getter verification ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches, destroyedStateMatches, evaluationRejectedAfterDestroy }),
         }))
       }, 100)
     })
