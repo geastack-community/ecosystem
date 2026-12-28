@@ -91,6 +91,10 @@ test('visibility, zoom, and lifecycle APIs are declared and implemented on both 
   assert.match(sources['native/macos/webview.mm'], /instance->view.hidden = !visible/)
   assert.match(sources['native/macos/webview.mm'], /instance->view.pageZoom = zoomFactor/)
   assert.match(sources['native/macos/webview.mm'], /result = instance && instance->view && instance->visible/)
+  assert.match(sources['native/win32/webview.cpp'], /void failInstance\(const InstancePtr &instance\)/)
+  assert.match(sources['native/win32/webview.cpp'], /instance->state = State::Failed;\\n  setLoading\(instance, false\)/)
+  assert.match(sources['native/win32/webview.cpp'], /put_IsVisible\(visible \? TRUE : FALSE\)\)\) \{\\n      failInstance\(instance\)/)
+  assert.match(sources['native/win32/webview.cpp'], /put_ZoomFactor\(zoomFactor\)\)\) \{\\n      failInstance\(instance\)/)
 })
 
 test('JavaScript evaluation has a Promise<string> declaration and native thunk', () => {
