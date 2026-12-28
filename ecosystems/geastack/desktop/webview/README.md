@@ -166,10 +166,12 @@ the current page zoom, falling back to `1.0` when unavailable.
 `getState()` returns one of `creating`, `ready`, `failed`,
 or `destroyed`. A zero handle (creation failed) reports `failed`; a previously valid handle that no longer exists reports `destroyed`.
 A native initialization or controller configuration failure reports
-`failed`. Calls against failed or destroyed instances are no-ops (and
-queries return their documented fallback values); `destroy()` is
-idempotent. A WebView2 initialization failure remains observable through
-`getState()` while its handle is retained.
+`failed`. Visibility, zoom, navigation, and event-registration operations
+against failed or destroyed instances are no-ops; queries return their
+documented fallback values. `destroy()` is idempotent.
+`evaluateJavaScript()` rejects its promise when the native view is failed,
+not ready, or destroyed. A WebView2 initialization failure remains observable
+through `getState()` while its handle is retained.
 
 ## JavaScript evaluation
 
