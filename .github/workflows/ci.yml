@@ -1,4 +1,4 @@
-name: Build Native
+name: CI
 
 on:
   push:
