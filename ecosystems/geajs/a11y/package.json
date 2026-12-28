@@ -13,32 +13,14 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": [
-    "dist"
-  ],
-  "geastackBuild": {
-    "entries": {
-      ".": "src/index.ts"
-    }
-  },
+  "files": ["dist"],
   "scripts": {
-    "build": "node ../../../scripts/build-geajs-library.mjs",
-    "build:js": "node ../../../scripts/build-geajs-library.mjs js",
-    "build:dts": "node ../../../scripts/build-geajs-library.mjs types",
+    "build": "tsup",
+    "dev": "tsup --watch",
     "prepublishOnly": "pnpm build"
   },
-  "keywords": [
-    "gea",
-    "geajs",
-    "a11y",
-    "accessibility",
-    "focus-trap",
-    "aria",
-    "withA11y"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
+  "keywords": ["gea", "geajs", "a11y", "accessibility", "focus-trap", "aria", "withA11y"],
+  "publishConfig": { "access": "public" },
   "author": "GeaStack Community",
   "license": "Apache-2.0",
   "peerDependencies": {
@@ -54,8 +36,6 @@
     "url": "git+https://github.com/geastack-community/ecosystem.git",
     "directory": "ecosystems/a11y"
   },
-  "bugs": {
-    "url": "https://github.com/geastack-community/ecosystem/issues"
-  },
+  "bugs": { "url": "https://github.com/geastack-community/ecosystem/issues" },
   "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geajs/a11y#readme"
 }
