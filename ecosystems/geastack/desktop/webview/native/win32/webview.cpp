@@ -169,6 +169,18 @@ void removeEventHandlers(const InstancePtr &instance) {
   instance->hasSourceChangedToken = false;
 }
 
+void failInstance(const InstancePtr &instance) {
+  if (!instance || instance->state == State::Closed || instance->state == State::Failed) return;
+  removeEventHandlers(instance);
+  if (instance->controller) instance->controller->Close();
+  if (instance->host) claimedHosts().erase(instance->host);
+  instance->host = nullptr;
+  instance->webview.Reset();
+  instance->controller.Reset();
+  instance->state = State::Failed;
+  setLoading(instance, false);
+}
+
 LONG toPixel(double value) { return static_cast<LONG>(std::lround(value)); }
 
 std::wstring userDataFolder() {
@@ -431,10 +443,13 @@ void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, doub
 void GeaWebView_setVisible(GeaWebView self, bool visible) {
   InstancePtr instance = lookup(self);
   if (!instance || instance->state == State::Closed || instance->state == State::Failed) return;
-  instance->visible = visible;
   if (instance->state == State::Ready && instance->controller) {
-    instance->controller->put_IsVisible(visible ? TRUE : FALSE);
+    if (FAILED(instance->controller->put_IsVisible(visible ? TRUE : FALSE))) {
+      failInstance(instance);
+      return;
+    }
   }
+  instance->visible = visible;
 }
 
 bool GeaWebView_isVisible(GeaWebView self) {
@@ -445,10 +460,13 @@ bool GeaWebView_isVisible(GeaWebView self) {
 void GeaWebView_setZoomFactor(GeaWebView self, double zoomFactor) {
   InstancePtr instance = lookup(self);
   if (!instance || instance->state == State::Closed || instance->state == State::Failed || !std::isfinite(zoomFactor) || zoomFactor <= 0) return;
-  instance->zoomFactor = zoomFactor;
   if (instance->state == State::Ready && instance->controller) {
-    if (FAILED(instance->controller->put_ZoomFactor(zoomFactor))) instance->state = State::Failed;
+    if (FAILED(instance->controller->put_ZoomFactor(zoomFactor))) {
+      failInstance(instance);
+      return;
+    }
   }
+  instance->zoomFactor = zoomFactor;
 }
 
 double GeaWebView_getZoomFactor(GeaWebView self) {
