@@ -29,13 +29,17 @@ async function evaluationRejects(view: GeaWebView, source: string): Promise<bool
 function verifyVisibilityAndZoom(view: GeaWebView, peer: GeaWebView): boolean {
   const initialZoomMatches = Math.abs(view.getZoomFactor() - 1.25) < 0.001
   if (view.isVisible()) return false
+  peer.setVisible(false)
+  const peerHiddenBeforeShow = !peer.isVisible()
   view.setVisible(true)
   view.setZoomFactor(0)
   view.setZoomFactor(Number.NaN)
   view.setZoomFactor(Number.POSITIVE_INFINITY)
   const invalidZoomIgnored = Math.abs(view.getZoomFactor() - 1.25) < 0.001
-  const peerUnchanged = peer.isVisible() && Math.abs(peer.getZoomFactor() - 1.0) < 0.001
-  return initialZoomMatches && invalidZoomIgnored && view.isVisible() && peerUnchanged
+  const peerRemainedHidden = !peer.isVisible() && peerHiddenBeforeShow &&
+    Math.abs(peer.getZoomFactor() - 1.0) < 0.001
+  peer.setVisible(true)
+  return initialZoomMatches && invalidZoomIgnored && view.isVisible() && peerRemainedHidden
 }
 
 async function verifyEvaluation(view: GeaWebView): Promise<boolean> {
@@ -189,11 +193,13 @@ export class App extends ReactiveComponent {
           second.setVisible(false)
           second.setZoomFactor(2)
           second.navigate(BASE_URL + '/destroyed-instance')
+          const evaluationRejectedAfterDestroy = await evaluationRejects(second, '1')
           const destroyedStateMatches = second.getState() === 'destroyed' &&
-            !second.isVisible() && Math.abs(second.getZoomFactor() - 1.0) < 0.001
+            !second.isVisible() && Math.abs(second.getZoomFactor() - 1.0) < 0.001 &&
+            evaluationRejectedAfterDestroy
           first.postMessage(JSON.stringify({
             type: navigationVerified && destroyedStateMatches ? 'navigation-verified' : 'instance-error',
-            detail: 'navigation and lifecycle verification ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches, destroyedStateMatches }),
+            detail: 'navigation and lifecycle verification ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches, destroyedStateMatches, evaluationRejectedAfterDestroy }),
           }))
         }, 100)
       })
