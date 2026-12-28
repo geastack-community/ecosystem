@@ -169,7 +169,7 @@ export class App extends ReactiveComponent {
           setTimeout(() => second.navigate(BASE_URL + '/navigation-fail'), 100)
         }
       })
-      second.onNavigationFailed((url, errorCode, isCancelled) => {
+      second.onNavigationFailed(async (url: string, errorCode: number, isCancelled: boolean) => {
         if (navigationPhase === 5 && !isCancelled) {
           normalNavigationFailureSeen = true
           navigationPhase = 6
@@ -184,7 +184,7 @@ export class App extends ReactiveComponent {
           return
         }
         navigationPhase = 8
-        setTimeout(() => {
+        setTimeout(async () => {
           navigationVerified = navigationStartedCount >= 6 && normalNavigationFailureSeen &&
             urlListenerRemoved && urlChangedCount === 1 && loadingStarted && loadingStopped &&
             slowLoadingStarted && slowLoadingStopped && loadingStateMatches
