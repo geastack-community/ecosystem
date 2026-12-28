@@ -37,5 +37,11 @@
     "directory": "ecosystems/query"
   },
   "bugs": { "url": "https://github.com/geastack-community/ecosystem/issues" },
-  "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geajs/query#readme"
+  "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geajs/query#readme",
+  "funding": [
+    {
+      "type": "thanks.dev",
+      "url": "https://thanks.dev/u/gh/KoHaRxnP"
+    }
+  ]
 }

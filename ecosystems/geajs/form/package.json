@@ -37,5 +37,11 @@
     "directory": "ecosystems/form"
   },
   "bugs": { "url": "https://github.com/geastack-community/ecosystem/issues" },
-  "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geajs/form#readme"
+  "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geajs/form#readme",
+  "funding": [
+    {
+      "type": "thanks.dev",
+      "url": "https://thanks.dev/u/gh/KoHaRxnP"
+    }
+  ]
 }

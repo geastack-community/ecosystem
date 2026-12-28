@@ -77,5 +77,11 @@
   "bugs": {
     "url": "https://github.com/geastack-community/ecosystem/issues"
   },
-  "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geastack/desktop/webview#readme"
+  "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geastack/desktop/webview#readme",
+  "funding": [
+    {
+      "type": "thanks.dev",
+      "url": "https://thanks.dev/u/gh/KoHaRxnP"
+    }
+  ]
 }
