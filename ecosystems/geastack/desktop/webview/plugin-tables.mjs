@@ -38,6 +38,11 @@ const method = (name, arity, emit = null) => [
 export const hostMembers = new Map([
   method('navigate', 1),
   method('setFrame', 4),
+  method('setVisible', 1),
+  method('isVisible', 0),
+  method('setZoomFactor', 1),
+  method('getZoomFactor', 0),
+  method('getState', 0),
   method('allowOrigin', 1),
   method('clearAllowedOrigins', 0),
   method('onMessage', 1, `${ns}::GeaWebView_onMessage({receiver}, std::function<void(std::string)>({arg0}))`),

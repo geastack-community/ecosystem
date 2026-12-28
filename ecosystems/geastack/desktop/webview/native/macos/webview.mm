@@ -13,6 +13,7 @@
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
 
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <set>
@@ -127,6 +128,8 @@ struct Instance {
   std::function<void(bool)> loadingChangedHandler;
   bool isLoading = false;
   bool stopRequested = false;
+  bool visible = true;
+  double zoomFactor = 1.0;
   std::set<std::string> allowedOrigins;
 };
 
@@ -435,6 +438,49 @@ void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, doub
   });
 }
 
+
+void GeaWebView_setVisible(GeaWebView self, bool visible) {
+  runOnMain([&] {
+    auto instance = lookup(self);
+    if (!instance || !instance->view) return;
+    instance->visible = visible;
+    instance->view.hidden = !visible;
+  });
+}
+
+bool GeaWebView_isVisible(GeaWebView self) {
+  bool result = false;
+  runOnMain([&] {
+    auto instance = lookup(self);
+    result = instance && instance->view && instance->visible;
+  });
+  return result;
+}
+
+void GeaWebView_setZoomFactor(GeaWebView self, double zoomFactor) {
+  if (!std::isfinite(zoomFactor) || zoomFactor <= 0) return;
+  runOnMain([&] {
+    auto instance = lookup(self);
+    if (!instance || !instance->view) return;
+    instance->zoomFactor = zoomFactor;
+    instance->view.pageZoom = zoomFactor;
+  });
+}
+
+double GeaWebView_getZoomFactor(GeaWebView self) {
+  double result = 1.0;
+  runOnMain([&] {
+    auto instance = lookup(self);
+    if (instance && instance->view) result = instance->view.pageZoom;
+  });
+  return result;
+}
+
+std::string GeaWebView_getState(GeaWebView self) {
+  if (self.handle == 0) return "failed";
+  auto instance = lookup(self);
+  return instance && instance->view ? "ready" : "destroyed";
+}
 
 void GeaWebView_allowOrigin(GeaWebView self, std::string origin) {
   runOnMain([&] {

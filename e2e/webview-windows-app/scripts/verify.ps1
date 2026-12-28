@@ -106,9 +106,12 @@ try {
   [Win]::DirectChildren($process.MainWindowHandle) | ForEach-Object { Write-Host "  $_" }
   $classes = [Win]::ChildClasses($process.MainWindowHandle)
   Write-Host "Child window classes: $($classes -join ', ')"
-  $webViewHosts = @($classes | Where-Object { $_ -eq 'Chrome_WidgetWin_0' })
+  # GeaView is the native child-window class owned by each GeaWebView instance.
+  # WebView2's internal Chrome_WidgetWin_* hierarchy differs between visible
+  # and hidden controllers, so count the stable GeaView hosts instead.
+  $webViewHosts = @($classes | Where-Object { $_ -eq 'GeaView' })
   if ($webViewHosts.Count -lt 2) {
-    throw "expected two independent WebView2 host windows, found $($webViewHosts.Count)"
+    throw "expected two independent GeaView host windows, found $($webViewHosts.Count)"
   }
 
   $rect = New-Object Win+RECT

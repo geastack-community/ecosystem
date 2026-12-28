@@ -28,7 +28,7 @@ function countParameters(parameters) {
   return parameters.trim() === '' ? 0 : commas + 1
 }
 
-const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string|Promise<string>)$/gm)]
+const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string|number|WebViewState|Promise<string>)$/gm)]
   .map(([, name, parameters]) => [name, countParameters(parameters)])
 
 test('registration accepts only Windows and macOS desktop targets', () => {
@@ -68,6 +68,29 @@ test('every declared method has a host member with the same arity', () => {
     [...hostMembers.keys()].map((key) => key.slice(carrier.length + 1)).sort(),
   )
   for (const [name, arity] of declaredMethods) assert.equal(hostMembers.get(`${carrier}.${name}`).arity, arity, name)
+})
+
+test('visibility, zoom, and lifecycle APIs are declared and implemented on both backends', () => {
+  const names = ['setVisible', 'isVisible', 'setZoomFactor', 'getZoomFactor', 'getState']
+  for (const name of names) {
+    assert.ok(hostMembers.has(`${carrier}.${name}`), `missing host member: ${name}`)
+    assert.match(header, new RegExp(`GeaWebView_${name}\\(`))
+    for (const source of Object.values(sources)) {
+      assert.match(source, new RegExp(`GeaWebView_${name}\\(`))
+    }
+  }
+  assert.match(declaration, /export type WebViewState = 'creating' \| 'ready' \| 'failed' \| 'destroyed'/)
+  assert.match(declaration, /getState\(\): WebViewState/)
+  assert.match(sources['native/win32/webview.cpp'], /put_IsVisible\(instance->visible/)
+  assert.match(sources['native/win32/webview.cpp'], /put_ZoomFactor\(instance->zoomFactor/)
+  assert.match(sources['native/win32/webview.cpp'], /case State::Creating: return "creating"/)
+  assert.match(sources['native/win32/webview.cpp'], /case State::Failed: return "failed"/)
+  assert.match(sources['native/win32/webview.cpp'], /case State::Closed: return "destroyed"/)
+  assert.match(sources['native/win32/webview.cpp'], /if \(self\.handle == 0\) return "failed"/)
+  assert.match(sources['native/macos/webview.mm'], /if \(self\.handle == 0\) return "failed"/)
+  assert.match(sources['native/macos/webview.mm'], /instance->view.hidden = !visible/)
+  assert.match(sources['native/macos/webview.mm'], /instance->view.pageZoom = zoomFactor/)
+  assert.match(sources['native/macos/webview.mm'], /result = instance && instance->view && instance->visible/)
 })
 
 test('JavaScript evaluation has a Promise<string> declaration and native thunk', () => {

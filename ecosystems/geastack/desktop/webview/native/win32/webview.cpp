@@ -42,6 +42,8 @@ struct Instance {
   State state = State::Creating;
   HWND host = nullptr;  // the "Chrome_WidgetWin_0" window WebView2 created inside `parent`
   RECT bounds{0, 0, 0, 0};
+  bool visible = true;
+  double zoomFactor = 1.0;
   std::wstring pendingUrl;  // a copy: the caller's string is gone by the time we are ready
   bool hasPendingUrl = false;
   bool bridgeReady = false;
@@ -240,8 +242,9 @@ double GeaWebView_create(double parentHandle) {
                         GetClientRect(instance->parent, &instance->bounds);
                       }
                       const HRESULT boundsResult = controller->put_Bounds(instance->bounds);
-                      const HRESULT visibilityResult = controller->put_IsVisible(TRUE);
-                      if (FAILED(boundsResult) || FAILED(visibilityResult)) {
+                      const HRESULT visibilityResult = controller->put_IsVisible(instance->visible ? TRUE : FALSE);
+                      const HRESULT zoomResult = controller->put_ZoomFactor(instance->zoomFactor);
+                      if (FAILED(boundsResult) || FAILED(visibilityResult) || FAILED(zoomResult)) {
                         controller->Close();
                         instance->webview.Reset();
                         instance->controller.Reset();
@@ -424,6 +427,52 @@ void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, doub
   }
 }
 
+
+void GeaWebView_setVisible(GeaWebView self, bool visible) {
+  InstancePtr instance = lookup(self);
+  if (!instance || instance->state == State::Closed || instance->state == State::Failed) return;
+  instance->visible = visible;
+  if (instance->state == State::Ready && instance->controller) {
+    instance->controller->put_IsVisible(visible ? TRUE : FALSE);
+  }
+}
+
+bool GeaWebView_isVisible(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  return instance && instance->state != State::Closed && instance->state != State::Failed && instance->visible;
+}
+
+void GeaWebView_setZoomFactor(GeaWebView self, double zoomFactor) {
+  InstancePtr instance = lookup(self);
+  if (!instance || instance->state == State::Closed || instance->state == State::Failed || !std::isfinite(zoomFactor) || zoomFactor <= 0) return;
+  instance->zoomFactor = zoomFactor;
+  if (instance->state == State::Ready && instance->controller) {
+    if (FAILED(instance->controller->put_ZoomFactor(zoomFactor))) instance->state = State::Failed;
+  }
+}
+
+double GeaWebView_getZoomFactor(GeaWebView self) {
+  InstancePtr instance = lookup(self);
+  if (!instance || instance->state == State::Closed || instance->state == State::Failed) return 1.0;
+  if (instance->state == State::Ready && instance->controller) {
+    double value = 1.0;
+    if (SUCCEEDED(instance->controller->get_ZoomFactor(&value))) return value;
+  }
+  return instance->zoomFactor;
+}
+
+std::string GeaWebView_getState(GeaWebView self) {
+  if (self.handle == 0) return "failed";
+  InstancePtr instance = lookup(self);
+  if (!instance) return "destroyed";
+  switch (instance->state) {
+    case State::Creating: return "creating";
+    case State::Ready: return "ready";
+    case State::Failed: return "failed";
+    case State::Closed: return "destroyed";
+  }
+  return "failed";
+}
 
 void GeaWebView_allowOrigin(GeaWebView self, std::string origin) {
   InstancePtr instance = lookup(self);
