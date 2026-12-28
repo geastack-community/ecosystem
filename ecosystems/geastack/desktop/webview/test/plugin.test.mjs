@@ -94,7 +94,7 @@ test('visibility, zoom, and lifecycle APIs are declared and implemented on both 
   assert.match(sources['native/win32/webview.cpp'], /void failInstance\(const InstancePtr &instance\)/)
   assert.ok(sources['native/win32/webview.cpp'].includes('instance->state = State::Failed;'))
   assert.ok(sources['native/win32/webview.cpp'].includes('setLoading(instance, false);'))
-  assert.ok((sources['native/win32/webview.cpp'].match(/failInstance\\(instance\\);/g) ?? []).length >= 2)
+  assert.ok((sources['native/win32/webview.cpp'].match(/failInstance\(instance\);/g) ?? []).length >= 2)
 })
 
 test('JavaScript evaluation has a Promise<string> declaration and native thunk', () => {
