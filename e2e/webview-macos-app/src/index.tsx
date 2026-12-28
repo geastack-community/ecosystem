@@ -16,6 +16,18 @@ const maybeStartNavigationTest = () => {
   }
 }
 
+function verifyVisibilityAndZoom(view: GeaWebView, peer: GeaWebView): boolean {
+  const initialZoomMatches = Math.abs(view.getZoomFactor() - 1.25) < 0.001
+  if (view.isVisible()) return false
+  view.setVisible(true)
+  view.setZoomFactor(0)
+  view.setZoomFactor(Number.NaN)
+  view.setZoomFactor(Number.POSITIVE_INFINITY)
+  const invalidZoomIgnored = Math.abs(view.getZoomFactor() - 1.25) < 0.001
+  const peerUnchanged = peer.isVisible() && Math.abs(peer.getZoomFactor() - 1.0) < 0.001
+  return initialZoomMatches && invalidZoomIgnored && view.isVisible() && peerUnchanged
+}
+
 export class App extends ReactiveComponent {
   onAfterRender() {
     const first = new GeaWebView(0)
@@ -54,6 +66,12 @@ export class App extends ReactiveComponent {
     first.navigate(UNTRUSTED_URL)
 
     const second = new GeaWebView(0)
+    if (second.getState() !== 'ready') {
+      first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'new macOS WebView was not ready after synchronous creation: ' + second.getState() }))
+      return
+    }
+    second.setVisible(false)
+    second.setZoomFactor(1.25)
     secondView = second
     second.setFrame(400, 0, 400, 600)
     second.allowOrigin(TRUSTED_ORIGIN)
@@ -63,6 +81,10 @@ export class App extends ReactiveComponent {
         if (envelope.version !== 1) return
         const payload = envelope.payload
         if (payload?.type === 'instance-ready' && payload.id === 'b') {
+          if (second.getState() !== 'ready' || !verifyVisibilityAndZoom(second, first)) {
+            first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'WebView lifecycle, visibility, or zoom verification failed: ' + second.getState() }))
+            return
+          }
           secondInstanceReady = true
           second.postMessage(JSON.stringify({ type: 'instance-ack-b' }))
           maybeStartNavigationTest()
@@ -136,9 +158,16 @@ export class App extends ReactiveComponent {
         navigationVerified = navigationStartedCount >= 6 && normalNavigationFailureSeen &&
           urlListenerRemoved && urlChangedCount === 1 && loadingStarted && loadingStopped &&
           slowLoadingStarted && slowLoadingStopped && loadingStateMatches
+        second.destroy()
+        second.destroy()
+        second.setVisible(false)
+        second.setZoomFactor(2)
+        second.navigate(BASE_URL + '/destroyed-instance')
+        const destroyedStateMatches = second.getState() === 'destroyed' &&
+          !second.isVisible() && Math.abs(second.getZoomFactor() - 1.0) < 0.001
         first.postMessage(JSON.stringify({
-          type: navigationVerified ? 'navigation-verified' : 'instance-error',
-          detail: 'navigation lifecycle / browser controls ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches }),
+          type: navigationVerified && destroyedStateMatches ? 'navigation-verified' : 'instance-error',
+          detail: 'navigation and lifecycle verification ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches, destroyedStateMatches }),
         }))
       }, 100)
     })

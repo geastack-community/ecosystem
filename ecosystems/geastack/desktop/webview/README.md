@@ -143,6 +143,34 @@ controls. Calling back/forward when no history entry exists is a no-op.
 Destroying the WebView clears all callbacks and unregisters native event
 handlers.
 
+## Visibility, zoom, and lifecycle
+
+A WebView starts visible with a zoom factor of `1.0` on both supported
+platforms. Visibility and zoom are per-instance settings; changing one
+WebView does not change another.
+
+| Behavior | Windows (WebView2) | macOS (WKWebView) |
+| --- | --- | --- |
+| Creation | Asynchronous; `creating` is observable until the controller is ready. | Synchronous on the main thread; `ready` is reported when the constructor returns. |
+| Visibility | `ICoreWebView2Controller::IsVisible`; the latest requested value is applied after initialization. | `WKWebView.hidden`; the value is applied synchronously. |
+| Zoom | `ICoreWebView2Controller::ZoomFactor`; the latest requested value is applied after initialization. | `WKWebView.pageZoom`; the value is applied synchronously. |
+| `creating` state | Observable | Not externally observable |
+| `ready`, `failed`, `destroyed` states | Supported | Supported |
+
+`setVisible(visible)` controls native view visibility without destroying
+the page. `isVisible()` reports the requested visibility and returns
+`false` for an unavailable instance. `setZoomFactor(factor)` accepts finite
+positive factors; invalid values are ignored. `getZoomFactor()` returns
+the current page zoom, falling back to `1.0` when unavailable.
+
+`getState()` returns one of `creating`, `ready`, `failed`,
+or `destroyed`. A zero handle (creation failed) reports `failed`; a previously valid handle that no longer exists reports `destroyed`.
+A native initialization or controller configuration failure reports
+`failed`. Calls against failed or destroyed instances are no-ops (and
+queries return their documented fallback values); `destroy()` is
+idempotent. A WebView2 initialization failure remains observable through
+`getState()` while its handle is retained.
+
 ## JavaScript evaluation
 
 `evaluateJavaScript(source)` runs trusted source in the current page and returns a `Promise<string>` containing JSON text:
@@ -189,4 +217,4 @@ The WebView2 Runtime must be installed on the machine that runs the app.
 
 ## Limits
 
-- Windows calls must be made on the UI thread that owns the parent window. The macOS backend dispatches calls to the main thread.
+- Windows calls must be made on the UI thread that owns the parent window. The macOS backend dispatches calls to the main thread. Zoom is page zoom, not a device-scale or viewport override.

@@ -26,6 +26,18 @@ async function evaluationRejects(view: GeaWebView, source: string): Promise<bool
   }
 }
 
+function verifyVisibilityAndZoom(view: GeaWebView, peer: GeaWebView): boolean {
+  const initialZoomMatches = Math.abs(view.getZoomFactor() - 1.25) < 0.001
+  if (view.isVisible()) return false
+  view.setVisible(true)
+  view.setZoomFactor(0)
+  view.setZoomFactor(Number.NaN)
+  view.setZoomFactor(Number.POSITIVE_INFINITY)
+  const invalidZoomIgnored = Math.abs(view.getZoomFactor() - 1.25) < 0.001
+  const peerUnchanged = peer.isVisible() && Math.abs(peer.getZoomFactor() - 1.0) < 0.001
+  return initialZoomMatches && invalidZoomIgnored && view.isVisible() && peerUnchanged
+}
+
 async function verifyEvaluation(view: GeaWebView): Promise<boolean> {
   const value = await view.evaluateJavaScript('const number = 42; ({ number })')
   return JSON.parse(value).number === 42 &&
@@ -63,6 +75,7 @@ export class App extends ReactiveComponent {
         if (payload?.type === 'instance-ready' && payload.id === 'a') {
           firstInstanceReady = true
           first.postMessage(JSON.stringify({ type: 'instance-ack-a' }))
+          createSecond()
           maybeStartNavigationTest()
           return
         }
@@ -73,114 +86,133 @@ export class App extends ReactiveComponent {
     })
     first.navigate(UNTRUSTED_URL)
 
-    const second = new GeaWebView(mainWindowHandle())
-    secondView = second
-    second.setFrame(400, 0, 400, 600)
-    second.allowOrigin(TRUSTED_ORIGIN)
-    second.onMessage(async (json) => {
-      try {
-        const envelope = JSON.parse(json)
-        if (envelope.version !== 1) return
-        const payload = envelope.payload
-        if (payload?.type === 'instance-ready' && payload.id === 'b') {
-          if (!(await verifyEvaluation(second))) {
-            first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected JavaScript evaluation result' }))
+    function createSecond() {
+      const second = new GeaWebView(mainWindowHandle())
+      if (second.getState() !== 'creating') {
+        first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'new Windows WebView did not enter creating state: ' + second.getState() }))
+        return
+      }
+      second.setVisible(false)
+      second.setZoomFactor(1.25)
+      secondView = second
+      second.setFrame(400, 0, 400, 600)
+      second.allowOrigin(TRUSTED_ORIGIN)
+      second.onMessage(async (json) => {
+        try {
+          const envelope = JSON.parse(json)
+          if (envelope.version !== 1) return
+          const payload = envelope.payload
+          if (payload?.type === 'instance-ready' && payload.id === 'b') {
+            if (second.getState() !== 'ready' || !verifyVisibilityAndZoom(second, first)) {
+              first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'WebView lifecycle, visibility, or zoom verification failed: ' + second.getState() }))
+              return
+            }
+            if (!(await verifyEvaluation(second))) {
+              first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected JavaScript evaluation result' }))
+              return
+            }
+            secondInstanceReady = true
+            second.postMessage(JSON.stringify({ type: 'instance-ack-b' }))
+            maybeStartNavigationTest()
             return
           }
-          secondInstanceReady = true
-          second.postMessage(JSON.stringify({ type: 'instance-ack-b' }))
-          maybeStartNavigationTest()
+          second.postMessage(JSON.stringify({ type: 'instance-error', detail: 'second WebView received an unexpected message' }))
+        } catch (error) {
+          console.error('Invalid WebView bridge message: ' + String(error))
+        }
+      })
+      let navigationPhase = 0
+      let navigationStartedCount = 0
+      let urlChangedCount = 0
+      let urlListenerRemoved = false
+      let loadingStarted = false
+      let loadingStopped = false
+      let slowLoadingStarted = false
+      let slowLoadingStopped = false
+      let normalNavigationFailureSeen = false
+      let loadingStateMatches = true
+      let navigationVerified = false
+  
+      second.onNavigationStarted((url, isRedirected, isUserInitiated) => {
+        navigationStartedCount++
+        if (url.endsWith('/navigation-slow')) {
+          setTimeout(() => second.stopLoading(), 150)
+        }
+      })
+      second.onNavigationCompleted((url) => {
+        if (url.endsWith('/navigation-one') && navigationPhase === 0) {
+          navigationPhase = 1
+          setTimeout(() => second.navigate(BASE_URL + '/navigation-two'), 100)
+        } else if (url.endsWith('/navigation-two') && navigationPhase === 1) {
+          if (!second.canGoBack() || second.getUrl() !== url) {
+            first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'back history or getUrl failed' }))
+            return
+          }
+          navigationPhase = 2
+          setTimeout(() => second.goBack(), 100)
+        } else if (url.endsWith('/navigation-one') && navigationPhase === 2) {
+          if (!second.canGoForward()) {
+            first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'forward history was unavailable after goBack' }))
+            return
+          }
+          navigationPhase = 3
+          setTimeout(() => second.goForward(), 100)
+        } else if (url.endsWith('/navigation-two') && navigationPhase === 3) {
+          navigationPhase = 4
+          setTimeout(() => second.reload(), 100)
+        } else if (url.endsWith('/navigation-two') && navigationPhase === 4) {
+          navigationPhase = 5
+          setTimeout(() => second.navigate(BASE_URL + '/navigation-fail'), 100)
+        }
+      })
+      second.onNavigationFailed((url, errorCode, isCancelled) => {
+        if (navigationPhase === 5 && !isCancelled) {
+          normalNavigationFailureSeen = true
+          navigationPhase = 6
+          setTimeout(() => {
+            navigationPhase = 7
+            second.navigate(BASE_URL + '/navigation-slow')
+          }, 100)
           return
         }
-        second.postMessage(JSON.stringify({ type: 'instance-error', detail: 'second WebView received an unexpected message' }))
-      } catch (error) {
-        console.error('Invalid WebView bridge message: ' + String(error))
-      }
-    })
-    let navigationPhase = 0
-    let navigationStartedCount = 0
-    let urlChangedCount = 0
-    let urlListenerRemoved = false
-    let loadingStarted = false
-    let loadingStopped = false
-    let slowLoadingStarted = false
-    let slowLoadingStopped = false
-    let normalNavigationFailureSeen = false
-    let loadingStateMatches = true
-    let navigationVerified = false
-
-    second.onNavigationStarted((url, isRedirected, isUserInitiated) => {
-      navigationStartedCount++
-      if (url.endsWith('/navigation-slow')) {
-        setTimeout(() => second.stopLoading(), 150)
-      }
-    })
-    second.onNavigationCompleted((url) => {
-      if (url.endsWith('/navigation-one') && navigationPhase === 0) {
-        navigationPhase = 1
-        setTimeout(() => second.navigate(BASE_URL + '/navigation-two'), 100)
-      } else if (url.endsWith('/navigation-two') && navigationPhase === 1) {
-        if (!second.canGoBack() || second.getUrl() !== url) {
-          first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'back history or getUrl failed' }))
+        if (navigationPhase !== 7 || !isCancelled) {
+          first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected navigation failure: ' + JSON.stringify({ url, errorCode, isCancelled, phase: navigationPhase }) }))
           return
         }
-        navigationPhase = 2
-        setTimeout(() => second.goBack(), 100)
-      } else if (url.endsWith('/navigation-one') && navigationPhase === 2) {
-        if (!second.canGoForward()) {
-          first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'forward history was unavailable after goBack' }))
-          return
-        }
-        navigationPhase = 3
-        setTimeout(() => second.goForward(), 100)
-      } else if (url.endsWith('/navigation-two') && navigationPhase === 3) {
-        navigationPhase = 4
-        setTimeout(() => second.reload(), 100)
-      } else if (url.endsWith('/navigation-two') && navigationPhase === 4) {
-        navigationPhase = 5
-        setTimeout(() => second.navigate(BASE_URL + '/navigation-fail'), 100)
-      }
-    })
-    second.onNavigationFailed((url, errorCode, isCancelled) => {
-      if (navigationPhase === 5 && !isCancelled) {
-        normalNavigationFailureSeen = true
-        navigationPhase = 6
+        navigationPhase = 8
         setTimeout(() => {
-          navigationPhase = 7
-          second.navigate(BASE_URL + '/navigation-slow')
+          navigationVerified = navigationStartedCount >= 6 && normalNavigationFailureSeen &&
+            urlListenerRemoved && urlChangedCount === 1 && loadingStarted && loadingStopped &&
+            slowLoadingStarted && slowLoadingStopped && loadingStateMatches
+          second.destroy()
+          second.destroy()
+          second.setVisible(false)
+          second.setZoomFactor(2)
+          second.navigate(BASE_URL + '/destroyed-instance')
+          const destroyedStateMatches = second.getState() === 'destroyed' &&
+            !second.isVisible() && Math.abs(second.getZoomFactor() - 1.0) < 0.001
+          first.postMessage(JSON.stringify({
+            type: navigationVerified && destroyedStateMatches ? 'navigation-verified' : 'instance-error',
+            detail: 'navigation and lifecycle verification ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches, destroyedStateMatches }),
+          }))
         }, 100)
-        return
-      }
-      if (navigationPhase !== 7 || !isCancelled) {
-        first.postMessage(JSON.stringify({ type: 'instance-error', detail: 'unexpected navigation failure: ' + JSON.stringify({ url, errorCode, isCancelled, phase: navigationPhase }) }))
-        return
-      }
-      navigationPhase = 8
-      setTimeout(() => {
-        navigationVerified = navigationStartedCount >= 6 && normalNavigationFailureSeen &&
-          urlListenerRemoved && urlChangedCount === 1 && loadingStarted && loadingStopped &&
-          slowLoadingStarted && slowLoadingStopped && loadingStateMatches
-        first.postMessage(JSON.stringify({
-          type: navigationVerified ? 'navigation-verified' : 'instance-error',
-          detail: 'navigation lifecycle / browser controls ' + JSON.stringify({ phase: navigationPhase, navigationStartedCount, normalNavigationFailureSeen, urlListenerRemoved, urlChangedCount, loadingStarted, loadingStopped, slowLoadingStarted, slowLoadingStopped, loadingStateMatches }),
-        }))
-      }, 100)
-    })
-    second.onUrlChanged((url) => {
-      urlChangedCount++
-      if (urlChangedCount === 1) {
-        second.removeUrlChangedHandler()
-        urlListenerRemoved = true
-      }
-    })
-    second.onLoadingChanged((isLoading) => {
-      if (isLoading) loadingStarted = true
-      else loadingStopped = true
-      if (navigationPhase === 7 && isLoading) slowLoadingStarted = true
-      if (slowLoadingStarted && !isLoading) slowLoadingStopped = true
-      if (second.isLoading() !== isLoading) loadingStateMatches = false
-    })
-    second.navigate(BASE_URL + '/instance-b')
+      })
+      second.onUrlChanged((url) => {
+        urlChangedCount++
+        if (urlChangedCount === 1) {
+          second.removeUrlChangedHandler()
+          urlListenerRemoved = true
+        }
+      })
+      second.onLoadingChanged((isLoading) => {
+        if (isLoading) loadingStarted = true
+        else loadingStopped = true
+        if (navigationPhase === 7 && isLoading) slowLoadingStarted = true
+        if (slowLoadingStarted && !isLoading) slowLoadingStopped = true
+        if (second.isLoading() !== isLoading) loadingStateMatches = false
+      })
+      second.navigate(BASE_URL + '/instance-b')
+    }
   }
 
   template() {

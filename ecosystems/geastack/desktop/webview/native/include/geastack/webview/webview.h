@@ -34,6 +34,11 @@ struct GeaWebView {
 double GeaWebView_create(double parentHandle);
 void GeaWebView_navigate(GeaWebView self, std::string url);
 void GeaWebView_setFrame(GeaWebView self, double x, double y, double width, double height);
+void GeaWebView_setVisible(GeaWebView self, bool visible);
+bool GeaWebView_isVisible(GeaWebView self);
+void GeaWebView_setZoomFactor(GeaWebView self, double zoomFactor);
+double GeaWebView_getZoomFactor(GeaWebView self);
+std::string GeaWebView_getState(GeaWebView self);
 void GeaWebView_allowOrigin(GeaWebView self, std::string origin);
 void GeaWebView_clearAllowedOrigins(GeaWebView self);
 void GeaWebView_onMessage(GeaWebView self, std::function<void(std::string)> callback);
