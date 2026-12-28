@@ -1,10 +1,3 @@
-import { defineConfig } from 'tsup'
+import { tsupConfig } from '../../../tsup.base'
 
-export default defineConfig({
-  entry: ['src/index.ts'],
-  format: ['cjs', 'esm'],
-  dts: true,
-  clean: true,
-  minify: true,
-  outDir: 'dist',
-})
+export default tsupConfig()
