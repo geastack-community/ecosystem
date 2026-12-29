@@ -28,6 +28,22 @@ function countParameters(parameters) {
   return parameters.trim() === '' ? 0 : commas + 1
 }
 
+function extractFunctionBody(source, signature) {
+  const start = source.indexOf(signature)
+  assert.notEqual(start, -1, `missing function: ${signature}`)
+  const open = source.indexOf('{', start)
+  assert.notEqual(open, -1, `missing function body: ${signature}`)
+  let depth = 0
+  for (let index = open; index < source.length; index++) {
+    if (source[index] === '{') depth++
+    else if (source[index] === '}') {
+      depth--
+      if (depth === 0) return source.slice(open + 1, index)
+    }
+  }
+  assert.fail(`unterminated function body: ${signature}`)
+}
+
 const declaredMethods = [...declaration.matchAll(/^\s{2}(\w+)\((.*)\): (?:void|boolean|string|number|WebViewState|Promise<string>)$/gm)]
   .map(([, name, parameters]) => [name, countParameters(parameters)])
 
@@ -92,9 +108,23 @@ test('visibility, zoom, and lifecycle APIs are declared and implemented on both 
   assert.match(sources['native/macos/webview.mm'], /instance->view.pageZoom = zoomFactor/)
   assert.match(sources['native/macos/webview.mm'], /result = instance && instance->view && instance->visible/)
   assert.match(sources['native/win32/webview.cpp'], /void failInstance\(const InstancePtr &instance\)/)
-  assert.ok(sources['native/win32/webview.cpp'].includes('instance->state = State::Failed;'))
-  assert.ok(sources['native/win32/webview.cpp'].includes('setLoading(instance, false);'))
-  assert.ok((sources['native/win32/webview.cpp'].match(/failInstance\(instance\);/g) ?? []).length >= 2)
+  const windows = sources['native/win32/webview.cpp']
+  const failBody = extractFunctionBody(windows, 'void failInstance(const InstancePtr &instance)')
+  assert.match(failBody, /instance->state = State::Failed;/)
+  assert.match(failBody, /setLoading\(instance, false\);/)
+  for (const signature of ['void GeaWebView_setVisible(', 'void GeaWebView_setZoomFactor(']) {
+    assert.match(extractFunctionBody(windows, signature), /failInstance\(instance\);/)
+  }
+  const navigationStarting = extractFunctionBody(windows, 'Callback<ICoreWebView2NavigationStartingEventHandler>')
+  assert.ok(navigationStarting.indexOf('if (callback) callback(url') < navigationStarting.indexOf('if (instance->state != State::Ready) return S_OK;'))
+  assert.ok(navigationStarting.includes('if (instance->state != State::Ready) return S_OK;'))
+  for (const signature of [
+    'void GeaWebView_onMessage(', 'void GeaWebView_onNavigationStarted(',
+    'void GeaWebView_onNavigationCompleted(', 'void GeaWebView_onNavigationFailed(',
+    'void GeaWebView_onUrlChanged(', 'void GeaWebView_onLoadingChanged(',
+  ]) {
+    assert.match(extractFunctionBody(windows, signature), /state != State::Failed/)
+  }
 })
 
 test('JavaScript evaluation has a Promise<string> declaration and native thunk', () => {
