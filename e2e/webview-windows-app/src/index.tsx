@@ -27,19 +27,24 @@ async function evaluationRejects(view: GeaWebView, source: string): Promise<bool
 }
 
 function verifyVisibilityAndZoom(view: GeaWebView, peer: GeaWebView): boolean {
+  const bothReadyInitially = view.getState() === 'ready' && peer.getState() === 'ready'
   const initialZoomMatches = Math.abs(view.getZoomFactor() - 1.25) < 0.001
-  if (view.isVisible()) return false
+  if (!bothReadyInitially || view.isVisible()) return false
   peer.setVisible(false)
-  const peerHiddenBeforeShow = !peer.isVisible()
+  const peerHiddenBeforeShow = !peer.isVisible() && peer.getState() === 'ready'
   view.setVisible(true)
+  const visibleUpdateKeptReady = view.getState() === 'ready' && view.isVisible()
   view.setZoomFactor(0)
   view.setZoomFactor(Number.NaN)
   view.setZoomFactor(Number.POSITIVE_INFINITY)
   const invalidZoomIgnored = Math.abs(view.getZoomFactor() - 1.25) < 0.001
-  const peerRemainedHidden = !peer.isVisible() && peerHiddenBeforeShow &&
+  const invalidZoomKeptReady = view.getState() === 'ready'
+  const peerRemainedHidden = !peer.isVisible() && peer.getState() === 'ready' && peerHiddenBeforeShow &&
     Math.abs(peer.getZoomFactor() - 1.0) < 0.001
   peer.setVisible(true)
-  return initialZoomMatches && invalidZoomIgnored && view.isVisible() && peerRemainedHidden
+  const peerRestoreKeptReady = peer.getState() === 'ready' && peer.isVisible()
+  return initialZoomMatches && invalidZoomIgnored && visibleUpdateKeptReady &&
+    invalidZoomKeptReady && peerRemainedHidden && peerRestoreKeptReady
 }
 
 async function verifyEvaluation(view: GeaWebView): Promise<boolean> {
