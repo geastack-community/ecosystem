@@ -1,4 +1,3 @@
-import { resolve } from 'node:path'
 import { defineConfig, type Options } from 'tsup'
 
 const defaultOptions: Options = {
@@ -7,8 +6,7 @@ const defaultOptions: Options = {
   dts: true,
   clean: true,
   minify: true,
-  // Resolve against the package's working directory, not the shared config file.
-  outDir: resolve(process.cwd(), 'dist'),
+  outDir: 'dist',
 }
 
 export function tsupConfig(options: Options = {}) {
