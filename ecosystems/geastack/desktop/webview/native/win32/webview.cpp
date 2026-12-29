@@ -313,6 +313,7 @@ double GeaWebView_create(double parentHandle) {
                                 CoTaskMemFree(uri);
                                 auto callback = instance->navigationStartedHandler;
                                 if (callback) callback(url, redirected != FALSE, userInitiated != FALSE);
+                                if (instance->state != State::Ready) return S_OK;
                                 setLoading(instance, true);
                                 return S_OK;
                               }).Get(), &instance->navigationStartingToken);
@@ -506,7 +507,7 @@ void GeaWebView_clearAllowedOrigins(GeaWebView self) {
 
 void GeaWebView_onMessage(GeaWebView self, std::function<void(std::string)> callback) {
   InstancePtr instance = lookup(self);
-  if (instance && instance->state != State::Closed) instance->messageHandler = std::move(callback);
+  if (instance && instance->state != State::Closed && instance->state != State::Failed) instance->messageHandler = std::move(callback);
 }
 
 void GeaWebView_removeMessageHandler(GeaWebView self) {
@@ -530,27 +531,27 @@ void GeaWebView_postMessage(GeaWebView self, std::string json) {
 
 void GeaWebView_onNavigationStarted(GeaWebView self, std::function<void(std::string, bool, bool)> callback) {
   InstancePtr instance = lookup(self);
-  if (instance && instance->state != State::Closed) instance->navigationStartedHandler = std::move(callback);
+  if (instance && instance->state != State::Closed && instance->state != State::Failed) instance->navigationStartedHandler = std::move(callback);
 }
 
 void GeaWebView_onNavigationCompleted(GeaWebView self, std::function<void(std::string)> callback) {
   InstancePtr instance = lookup(self);
-  if (instance && instance->state != State::Closed) instance->navigationCompletedHandler = std::move(callback);
+  if (instance && instance->state != State::Closed && instance->state != State::Failed) instance->navigationCompletedHandler = std::move(callback);
 }
 
 void GeaWebView_onNavigationFailed(GeaWebView self, std::function<void(std::string, int, bool)> callback) {
   InstancePtr instance = lookup(self);
-  if (instance && instance->state != State::Closed) instance->navigationFailedHandler = std::move(callback);
+  if (instance && instance->state != State::Closed && instance->state != State::Failed) instance->navigationFailedHandler = std::move(callback);
 }
 
 void GeaWebView_onUrlChanged(GeaWebView self, std::function<void(std::string)> callback) {
   InstancePtr instance = lookup(self);
-  if (instance && instance->state != State::Closed) instance->urlChangedHandler = std::move(callback);
+  if (instance && instance->state != State::Closed && instance->state != State::Failed) instance->urlChangedHandler = std::move(callback);
 }
 
 void GeaWebView_onLoadingChanged(GeaWebView self, std::function<void(bool)> callback) {
   InstancePtr instance = lookup(self);
-  if (instance && instance->state != State::Closed) instance->loadingChangedHandler = std::move(callback);
+  if (instance && instance->state != State::Closed && instance->state != State::Failed) instance->loadingChangedHandler = std::move(callback);
 }
 
 void GeaWebView_removeNavigationStartedHandler(GeaWebView self) {
