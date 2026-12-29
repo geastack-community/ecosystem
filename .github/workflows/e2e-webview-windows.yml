@@ -85,7 +85,7 @@ jobs:
 
       - name: Typecheck the test app
         working-directory: e2e/webview-windows-app
-        run: pnpm tsc --noEmit
+        run: pnpm check
 
       - name: Build the test app
         working-directory: e2e/webview-windows-app
