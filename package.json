@@ -6,7 +6,7 @@
     "build": "pnpm --filter \"./ecosystems/**\" build",
     "dev": "pnpm --filter \"./ecosystems/**\" --parallel dev",
     "test": "vitest run",
-    "typecheck": "tsc --build"
+    "typecheck": "tsc --noEmit --composite false"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",
