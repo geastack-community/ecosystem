@@ -30,8 +30,8 @@ importers:
   ecosystems/geajs/a11y:
     devDependencies:
       '@geajs/core':
-        specifier: ^1.5.1
-        version: 1.5.1
+        specifier: ^1.5.6
+        version: 1.5.6
       '@geastack-community/utils':
         specifier: workspace:*
         version: link:../utils
@@ -39,8 +39,8 @@ importers:
   ecosystems/geajs/form:
     devDependencies:
       '@geajs/core':
-        specifier: ^1.5.1
-        version: 1.5.1
+        specifier: ^1.5.6
+        version: 1.5.6
       '@geastack-community/utils':
         specifier: workspace:*
         version: link:../utils
@@ -48,8 +48,8 @@ importers:
   ecosystems/geajs/query:
     devDependencies:
       '@geajs/core':
-        specifier: ^1.5.1
-        version: 1.5.1
+        specifier: ^1.5.6
+        version: 1.5.6
       '@geastack-community/utils':
         specifier: workspace:*
         version: link:../utils
@@ -57,14 +57,14 @@ importers:
   ecosystems/geajs/typing:
     devDependencies:
       '@geajs/core':
-        specifier: ^1.5.1
-        version: 1.5.1
+        specifier: ^1.5.6
+        version: 1.5.6
 
   ecosystems/geajs/utils:
     devDependencies:
       '@geajs/core':
-        specifier: ^1.5.1
-        version: 1.5.1
+        specifier: ^1.5.6
+        version: 1.5.6
 
   ecosystems/geastack/desktop/webview:
     dependencies:
@@ -278,6 +278,9 @@ packages:
 
   '@geajs/core@1.5.1':
     resolution: {integrity: sha512-889J1kg8jeN+hkMolgjys4sjLH/LuDN+UUKUwb4qKCQm3mtRFg81WangA+2N6tME1n2vzUO/sRUF4bDpYslkQg==}
+
+  '@geajs/core@1.5.6':
+    resolution: {integrity: sha512-FOcSMlKStgSZ6tyinjuPE80pc7UnXuvIz+oNXfi+OU9y5G7+3npMZlzwHYnqMGUHAhFjkvKSXmZlV3ADybdw6Q==}
 
   '@geajs/vite-plugin@1.5.0':
     resolution: {integrity: sha512-z50ZKFkAhrALtO+IJJBzwWG+Cj6ugBrKnYfO7n6Xpbb7hj8ydtJ2y/NXW5i03AGcskG0/FUWe4P1zzSxWt4/wg==}
@@ -1476,6 +1479,10 @@ snapshots:
     optional: true
 
   '@geajs/core@1.5.1':
+    dependencies:
+      '@types/react': 19.3.0
+
+  '@geajs/core@1.5.6':
     dependencies:
       '@types/react': 19.3.0
 

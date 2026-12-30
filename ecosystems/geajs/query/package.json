@@ -13,14 +13,25 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
     "prepublishOnly": "pnpm build"
   },
-  "keywords": ["gea", "geajs", "query", "cache", "store", "withQuery"],
-  "publishConfig": { "access": "public" },
+  "keywords": [
+    "gea",
+    "geajs",
+    "query",
+    "cache",
+    "store",
+    "withQuery"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "author": "GeaStack Community",
   "license": "Apache-2.0",
   "peerDependencies": {
@@ -28,7 +39,7 @@
     "@geastack-community/utils": "workspace:^"
   },
   "devDependencies": {
-    "@geajs/core": "^1.5.1",
+    "@geajs/core": "^1.5.6",
     "@geastack-community/utils": "workspace:*"
   },
   "repository": {
@@ -36,7 +47,9 @@
     "url": "git+https://github.com/geastack-community/ecosystem.git",
     "directory": "ecosystems/query"
   },
-  "bugs": { "url": "https://github.com/geastack-community/ecosystem/issues" },
+  "bugs": {
+    "url": "https://github.com/geastack-community/ecosystem/issues"
+  },
   "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geajs/query#readme",
   "funding": [
     {

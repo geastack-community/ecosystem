@@ -13,24 +13,40 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
     "prepublishOnly": "pnpm build"
   },
-  "keywords": ["gea", "geajs", "types", "typing", "type"],
-  "publishConfig": { "access": "public" },
+  "keywords": [
+    "gea",
+    "geajs",
+    "types",
+    "typing",
+    "type"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "author": "GeaStack Community",
   "license": "Apache-2.0",
-  "peerDependencies": { "@geajs/core": "^1.5.1" },
-  "devDependencies": { "@geajs/core": "^1.5.1" },
+  "peerDependencies": {
+    "@geajs/core": "^1.5.1"
+  },
+  "devDependencies": {
+    "@geajs/core": "^1.5.6"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/geastack-community/ecosystem.git",
     "directory": "ecosystems/typing"
   },
-  "bugs": { "url": "https://github.com/geastack-community/ecosystem/issues" },
+  "bugs": {
+    "url": "https://github.com/geastack-community/ecosystem/issues"
+  },
   "homepage": "https://github.com/geastack-community/ecosystem/tree/main/ecosystems/geajs/typing#readme",
   "funding": [
     {
