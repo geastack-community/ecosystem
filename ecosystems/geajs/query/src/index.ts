@@ -1,5 +1,5 @@
 import { Store } from '@geajs/core';
-import { ComponentConstructor, Disposable, MixinConstructor, CreatorName } from '@geastack-community/utils';
+import { StoreConstructor, Disposable, MixinConstructor, CreatorName } from '@geastack-community/utils';
 
 const queryCache = new Map<string, { data: unknown; updateAt: number }>();
 const queryInstances = new Map<string, Set<GeaQuery<unknown>>>();
@@ -215,7 +215,7 @@ export type WithQueryMixin<K extends string = typeof creator> = {
 export const managedQueries = Symbol("managedQueries");
 
 export function withQuery<
-    TBase extends ComponentConstructor,
+    TBase extends StoreConstructor,
     K extends string = typeof creator
 >(
     Base: TBase,
@@ -235,7 +235,7 @@ export function withQuery<
             this[managedQueries].forEach(query => query.destroy());
             this[managedQueries] = [];
 
-            super.dispose();
+            Object.getPrototypeOf(Derived.prototype)?.dispose?.call(this);
         }
     };
 

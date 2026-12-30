@@ -1,5 +1,5 @@
 import { Store } from '@geajs/core';
-import { ComponentConstructor, Disposable, MixinConstructor, CreatorName } from '@geastack-community/utils';
+import { StoreConstructor, Disposable, MixinConstructor, CreatorName } from '@geastack-community/utils';
 
 export interface GeaA11yOptions {
     trapFocus?: boolean;
@@ -219,7 +219,7 @@ export type WithA11yMixin<K extends string = typeof creator> = {
 const managedA11yInstances = Symbol("managedA11yInstances");
 
 export function withA11y<
-    TBase extends ComponentConstructor,
+    TBase extends StoreConstructor,
     K extends string = typeof creator
 >(
     Base: TBase,
@@ -238,7 +238,7 @@ export function withA11y<
             this[managedA11yInstances].forEach(instance => instance.destroy());
             this[managedA11yInstances] = [];
 
-            super.dispose();
+            Object.getPrototypeOf(Derived.prototype)?.dispose?.call(this);
         }
     };
 

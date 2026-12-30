@@ -1,5 +1,5 @@
 import { Store } from '@geajs/core';
-import { ComponentConstructor, Disposable, MixinConstructor, CreatorName } from '@geastack-community/utils';
+import { StoreConstructor, Disposable, MixinConstructor, CreatorName } from '@geastack-community/utils';
 
 export type GeaValidator<T> = (value: T, values: Record<string, unknown>) => string | null | Promise<string | null>;
 
@@ -245,7 +245,7 @@ export type WithFormMixin<K extends string = typeof creator> = {
 } & Disposable;
 
 export function withForm<
-    TBase extends ComponentConstructor,
+    TBase extends StoreConstructor,
     K extends string = typeof creator
 >(
     Base: TBase,
@@ -268,7 +268,7 @@ export function withForm<
             this[managedForms].forEach((form) => form.destroy());
             this[managedForms] = [];
 
-            super.dispose();
+            Object.getPrototypeOf(Derived.prototype)?.dispose?.call(this);
         }
     };
 
